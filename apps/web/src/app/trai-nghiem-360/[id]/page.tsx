@@ -50,7 +50,7 @@ export default async function Tour360DetailPage({ params }: PageProps) {
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <Header />
+      <Header locale={locale} />
       <Tour360DetailView
         scene={scene}
         allScenes={allScenes}

@@ -17,13 +17,20 @@ import {
   type ProductCategory,
   type ProductItem,
 } from "@/data/products";
+import type { Locale } from "@greenexpo/contracts/locale";
+import { getUiCopy } from "@/lib/ui-copy";
 import { ModelViewerModal } from "./ModelViewerModal";
 
 interface ProductsSectionProps {
   products?: ProductItem[];
+  locale?: Locale;
 }
 
-export function ProductsSection({ products = PRODUCTS }: ProductsSectionProps) {
+export function ProductsSection({
+  products = PRODUCTS,
+  locale = "vi",
+}: ProductsSectionProps) {
+  const copy = getUiCopy(locale).products;
   const [selectedCategory, setSelectedCategory] =
     useState<ProductCategory>("all");
   const [query, setQuery] = useState("");
@@ -63,17 +70,14 @@ export function ProductsSection({ products = PRODUCTS }: ProductsSectionProps) {
         <div>
           <span className="gv-ey mb-2.5">
             <Box className="h-3.5 w-3.5" />
-            <span>KHU TRƯNG BÀY 3D · AR · THUYẾT MINH AI</span>
+            <span>{copy.eyebrow}</span>
           </span>
-          <h2 className="gv-h2">Sản phẩm trưng bày 3D Cần Thơ</h2>
+          <h2 className="gv-h2">{copy.heading}</h2>
           <p
             className="mt-2 max-w-[700px] text-[15.5px]"
             style={{ color: "var(--muted)" }}
           >
-            Chọn bất kỳ sản phẩm nào để xem chi tiết thông tin, xoay mô hình{" "}
-            <strong style={{ color: "var(--ink)" }}>3D</strong>, đặt thực tế
-            tăng cường <strong style={{ color: "var(--ink)" }}>AR</strong> trên
-            đa nền tảng.
+            {copy.desc}
           </p>
         </div>
 
@@ -81,7 +85,7 @@ export function ProductsSection({ products = PRODUCTS }: ProductsSectionProps) {
           className="text-xs font-bold uppercase tracking-wider font-cond"
           style={{ color: "var(--muted)" }}
         >
-          Hiển thị {filteredProducts.length} / {products.length} sản phẩm 3D
+          {copy.showing(filteredProducts.length, products.length)}
         </div>
       </div>
 

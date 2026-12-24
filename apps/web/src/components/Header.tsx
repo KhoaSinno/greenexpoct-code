@@ -14,10 +14,13 @@ import {
   Sparkles,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/data/site";
+import { getUiCopy } from "@/lib/ui-copy";
+import type { Locale } from "@greenexpo/contracts/locale";
 import { QrCodeCard } from "./QrCodeCard";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 
-export function Header() {
+export function Header({ locale = "vi" }: { locale?: Locale }) {
+  const copy = getUiCopy(locale);
   const pathname = usePathname();
   const [dark, setDark] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -60,9 +63,9 @@ export function Header() {
   };
 
   const navItems = [
-    { id: "home", label: "Khám phá", href: "/#home", icon: Sparkles },
-    { id: "tour360", label: "Tour 360° Cần Thơ", href: "/#tour-360", icon: Compass },
-    { id: "products", label: "Sản phẩm 3D & AR", href: "/#san-pham-3d", icon: Box },
+    { id: "home", label: copy.nav.home, href: "/#home", icon: Sparkles },
+    { id: "tour360", label: copy.nav.tour360, href: "/#tour-360", icon: Compass },
+    { id: "products", label: copy.nav.products, href: "/#san-pham-3d", icon: Box },
   ];
 
   const isNavActive = (id: string) => {
@@ -137,7 +140,7 @@ export function Header() {
 
           {/* Right: Tools (Locale, Theme, QR, Expo Badge, Mobile Menu) */}
           <div className="flex items-center gap-2">
-            <LocaleSwitcher />
+            <LocaleSwitcher currentLocale={locale} />
             <button
               type="button"
               onClick={toggleTheme}
@@ -169,7 +172,7 @@ export function Header() {
                 color: "var(--green-ink)",
               }}
             >
-              <span>Trải nghiệm 3D/AR</span>
+              <span>{copy.nav.cta3d}</span>
               <span
                 className="flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold"
                 style={{ background: "var(--cta)", color: "var(--cta-ink)" }}

@@ -4,17 +4,18 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Globe } from "lucide-react";
 
-export function LocaleSwitcher() {
+export function LocaleSwitcher({
+  currentLocale = "vi",
+}: {
+  currentLocale?: "vi" | "en";
+}) {
   const router = useRouter();
-  const [locale, setLocale] = useState<"vi" | "en">("vi");
+  const [locale, setLocale] = useState<"vi" | "en">(currentLocale);
   const [switching, setSwitching] = useState(false);
 
   useEffect(() => {
-    const match = document.cookie.match(/(?:^|;\s*)ctge_locale=(vi|en)/);
-    if (match?.[1] === "en" || match?.[1] === "vi") {
-      setLocale(match[1]);
-    }
-  }, []);
+    setLocale(currentLocale);
+  }, [currentLocale]);
 
   async function toggleLocale(next: "vi" | "en") {
     if (next === locale || switching) return;

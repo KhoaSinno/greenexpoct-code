@@ -16,12 +16,12 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <Header />
+      <Header locale={locale} />
       <main className="flex-1">
-        <HeroBanner />
-        <StatsStrip />
-        <Tour360Section scenes={scenes} />
-        <ProductsSection products={products} />
+        <HeroBanner locale={locale} />
+        <StatsStrip locale={locale} />
+        <Tour360Section scenes={scenes} locale={locale} />
+        <ProductsSection products={products} locale={locale} />
       </main>
       <Footer />
     </div>

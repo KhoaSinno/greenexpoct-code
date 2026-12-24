@@ -1,6 +1,8 @@
-import { HOME_STATS } from "@/data/site";
+import type { Locale } from "@greenexpo/contracts/locale";
+import { getUiCopy } from "@/lib/ui-copy";
 
-export function StatsStrip() {
+export function StatsStrip({ locale = "vi" }: { locale?: Locale }) {
+  const copy = getUiCopy(locale).stats;
   return (
     <section className="gv-wrap -mt-6 relative z-20 mb-8">
       <div
@@ -13,9 +15,9 @@ export function StatsStrip() {
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="gv-ey">Cần Thơ Xanh Bằng Số</span>
+            <span className="gv-ey">{copy.eyebrow}</span>
             <span className="text-sm font-bold" style={{ color: "var(--ink)" }}>
-              Nền tảng trưng bày số
+              {copy.title}
             </span>
           </div>
           <span
@@ -27,7 +29,7 @@ export function StatsStrip() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {HOME_STATS.map((item) => (
+          {copy.items.map((item) => (
             <div
               key={item.id}
               className="flex items-center gap-3.5 rounded-[16px] border p-3.5"

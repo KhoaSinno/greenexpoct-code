@@ -42,7 +42,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <Header />
+      <Header locale={locale} />
       <ProductDetailView product={product} />
       <Footer />
     </div>

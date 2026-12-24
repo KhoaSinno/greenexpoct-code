@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -12,18 +12,27 @@ import {
   Layers,
 } from "lucide-react";
 import { SITE_CONFIG, TOUR_360_SCENES, type TourScene } from "@/data/site";
+import type { Locale } from "@greenexpo/contracts/locale";
+import { getUiCopy } from "@/lib/ui-copy";
 
 interface Tour360SectionProps {
   scenes?: TourScene[];
+  locale?: Locale;
 }
 
 export function Tour360Section({
   scenes = TOUR_360_SCENES,
+  locale = "vi",
 }: Tour360SectionProps) {
+  const copy = getUiCopy(locale).tour;
   const safeScenes = scenes.length > 0 ? scenes : TOUR_360_SCENES;
   const [activeScene, setActiveScene] = useState<TourScene>(safeScenes[0]);
   const [iframeKey, setIframeKey] = useState(0);
   const viewerWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setActiveScene((prev) => safeScenes.find((s) => s.id === prev.id) ?? safeScenes[0]);
+  }, [safeScenes]);
 
   const handleFullscreen = () => {
     const el = viewerWrapRef.current;
@@ -59,17 +68,14 @@ export function Tour360Section({
           <div>
             <span className="gv-ey mb-2.5">
               <Compass className="h-3.5 w-3.5" />
-              <span>KHÔNG GIAN THỰC TẾ ẢO 360°</span>
+              <span>{copy.eyebrow}</span>
             </span>
-            <h2 className="gv-h2">Trải nghiệm Cần Thơ qua Tour 360°</h2>
+            <h2 className="gv-h2">{copy.heading}</h2>
             <p
               className="mt-2 max-w-[680px] text-[15.5px]"
               style={{ color: "var(--muted)" }}
             >
-              Khám phá trực quan không gian sông nước và khu triển lãm Tây Đô ở
-              góc nhìn toàn cảnh 360° tương tác mượt mà. Bấm vào từng thẻ điểm
-              chạm bên dưới để mở trang trải nghiệm 360° chi tiết kèm thuyết
-              minh AI.
+              {copy.desc}
             </p>
           </div>
 
@@ -80,7 +86,7 @@ export function Tour360Section({
               className="gv-btn-ghost text-sm !py-2 !px-4"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>Tải lại góc nhìn</span>
+              <span>{copy.reload}</span>
             </button>
             <button
               type="button"

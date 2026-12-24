@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { Box, Compass, Sparkles } from "lucide-react";
-import { SITE_CONFIG } from "@/data/site";
+import type { Locale } from "@greenexpo/contracts/locale";
+import { getUiCopy } from "@/lib/ui-copy";
 import { QrCodeCard } from "./QrCodeCard";
 
-export function HeroBanner() {
+export function HeroBanner({ locale = "vi" }: { locale?: Locale }) {
+  const copy = getUiCopy(locale).hero;
   return (
     <section
       id="home"
@@ -43,7 +45,7 @@ export function HeroBanner() {
           >
             <span className="h-2 w-2 rounded-full bg-[#C6EA8F] animate-pulse" />
             <Sparkles className="h-3.5 w-3.5" />
-            <span>KHÔNG GIAN TRIỂN LÃM SỐ 3D · AR · TOUR 360° CẦN THƠ</span>
+            <span>{copy.pill}</span>
           </div>
         </div>
 
@@ -61,7 +63,7 @@ export function HeroBanner() {
                   className="font-cond text-[14px] md:text-[15px] font-bold uppercase tracking-[0.08em]"
                   style={{ color: "#C6EA8F" }}
                 >
-                  {SITE_CONFIG.eyebrow}
+                  {copy.eyebrow}
                 </span>
               </div>
 
@@ -73,7 +75,7 @@ export function HeroBanner() {
                   textShadow: "0 10px 34px rgba(0, 0, 0, 0.35)",
                 }}
               >
-                {SITE_CONFIG.heroTitle}
+                {copy.title}
               </h1>
 
               {/* Hero Subtitle */}
@@ -81,25 +83,25 @@ export function HeroBanner() {
                 className="mt-5 max-w-[660px] text-[16px] md:text-[19px] leading-[1.55]"
                 style={{ color: "#D9E2DB" }}
               >
-                {SITE_CONFIG.heroSubtitle}
+                {copy.subtitle}
               </p>
 
               {/* CTA Row */}
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link href="#san-pham-3d" className="gv-btn-cta text-[15.5px]">
                   <Box className="h-4.5 w-4.5" />
-                  <span>Khám phá Sản phẩm 3D &amp; AR</span>
+                  <span>{copy.ctaProducts}</span>
                 </Link>
                 <Link href="#tour-360" className="gv-btn-glass text-[15.5px]">
                   <Compass className="h-4.5 w-4.5" />
-                  <span>Trải nghiệm Tour 360° Cần Thơ</span>
+                  <span>{copy.ctaTour}</span>
                 </Link>
               </div>
             </div>
 
             {/* Bottom-right floating warm QR card (.qrcard) */}
             <div className="hidden lg:block shrink-0">
-              <QrCodeCard compact label="Mở trên điện thoại" />
+              <QrCodeCard compact label={copy.qrLabel} />
             </div>
           </div>
         </div>
