@@ -9,7 +9,7 @@ RUN corepack enable
 FROM base AS builder
 WORKDIR /app
 
-COPY pnpm-workspace.yaml package.json tsconfig.base.json ./
+COPY pnpm-workspace.yaml pnpm-lock.yaml .npmrc package.json tsconfig.base.json ./
 COPY packages/contracts/package.json ./packages/contracts/
 COPY packages/storage/package.json ./packages/storage/
 COPY packages/db/package.json ./packages/db/
