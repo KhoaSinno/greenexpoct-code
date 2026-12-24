@@ -1,0 +1,232 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum MediaKind {
+  GLB_MASTER
+  GLB_MOBILE
+  USDZ
+  IMAGE
+  TOUR_ZIP
+  TTS_AUDIO
+  RAW_3D
+}
+
+enum MediaStatus {
+  ACTIVE
+  ORPHAN
+}
+
+enum TourSourceType {
+  EXTERNAL_URL
+  ZIP_PACKAGE
+}
+
+enum MediaJobType {
+  CONVERT_3D
+  EXTRACT_TOUR_360
+  RENDER_TTS
+  CLEANUP_PREFIX
+}
+
+enum JobStatus {
+  QUEUED
+  PROCESSING
+  DONE
+  FAILED
+}
+
+model Product {
+  id               String               @id @default(cuid())
+  slug             String               @unique
+  category         String               // "craft" | "agri" | "heritage" | "eco"
+  categoryColor    String               @default("var(--forest)")
+  verified         Boolean              @default(true)
+  traceabilityCode String               @default("")
+  posterKey        String
+  glbMasterKey     String
+  glbMobileKey     String?
+  usdzKey          String?
+  glbMeta          Json                 @default("{}")
+  status           PublishStatus        @default(DRAFT)
+  sortOrder        Int                  @default(0)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  translations     ProductTranslation[]
+  tourLinks        TourSceneProduct[]
+
+  @@index([status, sortOrder])
+  @@index([category])
+}
+
+model ProductTranslation {
+  id                String   @id @default(cuid())
+  productId         String
+  locale            String   // "vi" | "en" | future locales
+  name              String
+  categoryLabel     String
+  origin            String
+  verifiedLabel     String   @default("Đã xác minh")
+  summary           String
+  story             String   @db.Text
+  producer          String   @default("")
+  moq               String   @default("")
+  certification     String   @default("")
+  traceabilitySteps Json     @default("[]")
+  ttsScript         String   @db.Text
+  ttsAudioKey       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, locale])
+  @@index([locale])
+}
+
+model TourScene {
+  id                String                 @id @default(cuid())
+  slug              String                 @unique
+  number            String
+  zoneColor         String                 @default("var(--forest)")
+  thumbnailKey      String
+  tourSourceType    TourSourceType         @default(EXTERNAL_URL)
+  tourEntryKey      String
+  tourStoragePrefix String?
+  status            PublishStatus          @default(DRAFT)
+  sortOrder         Int                    @default(0)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  translations      TourSceneTranslation[]
+  productLinks      TourSceneProduct[]
+
+  @@index([status, sortOrder])
+}
+
+model TourSceneTranslation {
+  id          String    @id @default(cuid())
+  tourSceneId String
+  locale      String    // "vi" | "en" | future locales
+  title       String
+  tagline     String
+  location    String
+  zone        String
+  description String
+  intro       String    @db.Text
+  storyLead   String    @db.Text
+  storyBlocks Json      @default("[]")
+  steps       Json      @default("[]")
+  metrics     Json      @default("[]")
+  ttsScript   String    @db.Text
+  ttsAudioKey String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tourScene   TourScene @relation(fields: [tourSceneId], references: [id], onDelete: Cascade)
+
+  @@unique([tourSceneId, locale])
+  @@index([locale])
+}
+
+model TourSceneProduct {
+  tourSceneId String
+  productId   String
+  sortOrder   Int       @default(0)
+
+  tourScene   TourScene @relation(fields: [tourSceneId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([tourSceneId, productId])
+  @@index([productId])
+}
+
+model MediaAsset {
+  id         String      @id @default(cuid())
+  storageKey String      @unique
+  kind       MediaKind
+  mimeType   String
+  sizeBytes  BigInt
+  sha256     String?
+  status     MediaStatus @default(ACTIVE)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([status, createdAt])
+  @@index([kind])
+}
+
+model AdminUser {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  fullName     String     @default("Administrator")
+  passwordHash String
+  role         AdminRole  @default(ADMIN)
+  isActive     Boolean    @default(true)
+  tokenVersion Int        @default(1)
+  createdById  String?
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  auditLogs    AuditLog[]
+
+  @@index([role, isActive])
+}
+
+model AuditLog {
+  id          String     @id @default(cuid())
+  adminUserId String?
+  actorEmail  String?
+  actorRole   AdminRole?
+  action      String
+  entityType  String
+  entityId    String?
+  ipAddress   String?
+  userAgent   String?
+  detail      Json?
+  createdAt   DateTime   @default(now())
+
+  adminUser   AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([adminUserId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model MediaJob {
+  id         String       @id @default(cuid())
+  type       MediaJobType
+  status     JobStatus    @default(QUEUED)
+  progress   Int          @default(0)
+  attempts   Int          @default(0)
+  entityType String
+  entityId   String?
+  sourceKey  String
+  options    Json         @default("{}")
+  resultJson Json?
+  errorLog   String?      @db.Text
+  startedAt  DateTime?
+  finishedAt DateTime?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([status, createdAt])
+  @@index([entityType, entityId])
+}
