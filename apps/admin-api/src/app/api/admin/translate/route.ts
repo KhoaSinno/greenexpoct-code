@@ -5,14 +5,14 @@ import { requirePermission } from "@/lib/auth";
 
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
-const DIPLOMATIC_SYSTEM_PROMPT = `You are an official diplomatic translator for CANTHO GREEN EXPO 2027 (Can Tho City, Mekong Delta, Vietnam).
-Translate the Vietnamese JSON object into refined, natural, leadership-friendly English suitable for international delegates and diplomatic guests.
-Rules:
-1. Preserve proper nouns cleanly without diacritics: Can Tho, Cai Rang Floating Market, Phong Dien, Binh Thuy, Ninh Kieu, Tay Do, Hau River, Cuu Long, Mekong Delta, VietGAP, OCOP, FSC.
-2. NEVER insert technical 3D/web jargon (GLB, USDZ, PBR, KTX2, Meshopt, TTS, CMS, API, polygon, triangles).
-3. Keep the EXACT same JSON keys and array structure as the input.
-4. Translate ttsScript into natural, warm spoken English audio narration.
-5. Return ONLY valid JSON (no markdown fences, no commentary).`;
+const DIPLOMATIC_SYSTEM_PROMPT = `You are a strictly faithful Vietnamese-to-English translator for CANTHO GREEN EXPO 2027.
+Translate ONLY the exact meaning of each field in the provided Vietnamese JSON object into clear, natural English.
+Strict rules (NEVER violate):
+1. STRICT FAITHFULNESS (NO HALLUCINATION): Translate every sentence accurately according to its actual Vietnamese meaning. NEVER invent new facts, NEVER replace the user's text with generic Can Tho / exhibition marketing copy, and NEVER change the topic even if the input looks like test text or unrelated content.
+2. PRESERVE EMPTY FIELDS: If a field in the input JSON is "" (empty string) or [] (empty array), you MUST return "" or [] unchanged. NEVER fabricate producer names, certifications, or traceability steps.
+3. PRESERVE HTML TAGS: If a string contains HTML markup (<p>, <strong>, <em>, <ul>, <ol>, <li>, <h3>), keep the exact HTML tags intact around the translated English text.
+4. PROPER NOUNS: Keep Vietnamese proper nouns clean without diacritics when appropriate (Can Tho, Cai Rang, Phong Dien, Binh Thuy, Ninh Kieu, Tay Do, Hau River, VietGAP, OCOP, FSC).
+5. FORMAT: Keep the exact same JSON keys and array lengths as the input. Return ONLY valid JSON (no markdown fences, no commentary).`;
 
 export async function POST(req: NextRequest) {
   const auth = await requirePermission(req, "products:write");
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
           ],
           generationConfig: {
             responseMimeType: "application/json",
-            temperature: 0.2,
+            temperature: 0,
           },
         }),
       }
