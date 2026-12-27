@@ -30,6 +30,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **Language Rule:** Write all phase documentation (`docs/phase_imp/*.md`) and rule files (`AGENTS.md`) entirely in **English** (use Vietnamese only for exact quoted UI labels or exhibition domain terms in backticks/quotes).
 
 ### 2. Core Engineering Guardrails
+- **Git Commit & Push Discipline:** NEVER auto-commit or auto-push work-in-progress code while a module, phase, or bug fix is incomplete or unverified. Only commit and push once the entire module/fix is finished, passes `typecheck`/`build` verification, and is ready for review (or explicitly requested by the user).
 - Keep **Prisma pinned to v6 (`6.19.3`)**; do not upgrade to Prisma 7/8 without an explicit migration plan.
 - Never introduce hardcoded `JWT_SECRET` or plaintext password fallbacks in `NODE_ENV=production`.
 - Store relative `storageKey` paths in PostgreSQL and resolve public CDN URLs dynamically via `MEDIA_CDN_BASE_URL`.

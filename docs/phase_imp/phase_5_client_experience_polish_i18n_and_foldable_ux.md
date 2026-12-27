@@ -75,7 +75,7 @@ Currently `ProductDetailView.tsx` imports static `PRODUCTS` to compute `relatedP
 ### Step 4: Upgrade `EdgeTtsPlayer.tsx` for Bilingual & High-Traffic Audio
 1. Accept `locale: Locale` and `preRenderedAudioUrl?: string` (from `product.ttsAudioUrl` / `scene.ttsAudioUrl`).
 2. **Playback Priority Order (Critical for 5,000 QR Users):**
-   - **Priority 1 (Zero Server Load):** If `preRenderedAudioUrl` exists (pre-rendered on Cloudflare R2 by `media-worker`), play `<audio src={preRenderedAudioUrl}>` directly from CDN edge.
+   - **Priority 1 (Zero Server Load):** If `preRenderedAudioUrl` exists and `voice` matches the active locale's default voice (`vi-VN-HoaiMyNeural` for `vi`, `en-US-AriaNeural` for `en` — fix the current hardcoded `vi-VN-HoaiMyNeural`-only check!), play `<audio src={preRenderedAudioUrl}>` directly from CDN edge.
    - **Priority 2 (Runtime Fallback):** Call `POST /api/tts` with `{ text: script, voice: locale === "en" ? "en-US-AriaNeural" : selectedViVoice }`.
    - **Priority 3 (Offline Fallback):** Browser `window.speechSynthesis` with `utterance.lang = locale === "en" ? "en-US" : "vi-VN"`.
 3. Ensure clicking `VI | EN` stops any currently playing audio cleanly (`audioRef.current.pause()`) so Vietnamese audio doesn't keep playing on an English page.

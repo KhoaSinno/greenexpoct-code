@@ -33,8 +33,12 @@ flowchart LR
 ## 2. Exact Directory & File Map
 
 ```text
-apps/admin-api/src/
-├── components/
+apps/admin-api/
+├── package.json                              # ADD: qrcode + @types/qrcode (for QrExportModal)
+└── src/
+    ├── types/
+    │   └── model-viewer.d.ts                 # ADD: JSX IntrinsicElements declaration for <model-viewer>
+    ├── components/
 │   ├── AdminShell.tsx                        # Responsive sidebar + mobile drawer + role badge + logout + self password modal
 │   ├── DirectR2Uploader.tsx                  # Reusable XHR direct-to-R2 uploader with real-time % bar, drag-drop, size/ext guard
 │   ├── BilingualTabs.tsx                     # Reusable VI | EN tab switcher with completion indicator badges
@@ -94,7 +98,10 @@ export const RegisterMediaAssetSchema = z.object({
 });
 ```
 
-### New API Endpoints to Implement in `apps/admin-api`
+### New & Updated API Endpoints / Contracts to Implement in Phase 4
+
+- **Contract Fix (`packages/contracts/src/schemas.ts`):** Extend `CreateMediaJobSchema.options` to include `ttsScript: z.string().max(5000).optional()` and `slug: z.string().max(80).optional()` (required so Zod does not strip `ttsScript`/`slug` when enqueueing `RENDER_TTS` jobs to `media-worker`).
+- **Missing Route Fix (`apps/admin-api/src/app/api/admin/tours/[id]/route.ts`):** Add `GET` handler (`requirePermission(req, "tours:read")`) returning `{ ok: true, tour }` with `translations` and `productLinks` for the `/tours/[id]` editor page.
 
 | Endpoint | Method | Permission | Behavior |
 | :--- | :---: | :--- | :--- |

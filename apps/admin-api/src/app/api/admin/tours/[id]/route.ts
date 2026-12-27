@@ -7,6 +7,27 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
+export async function GET(req: NextRequest, context: RouteContext) {
+  const auth = await requirePermission(req, "tours:read");
+  if (!auth.ok) return auth.response;
+
+  const { id } = await context.params;
+  const tour = await prisma.tourScene.findUnique({
+    where: { id },
+    include: {
+      translations: true,
+      productLinks: { orderBy: { sortOrder: "asc" } },
+    },
+  });
+  if (!tour) {
+    return NextResponse.json(
+      { error: "Không tìm thấy không gian Tour 360°." },
+      { status: 404 }
+    );
+  }
+  return NextResponse.json({ ok: true, tour });
+}
+
 export async function PUT(req: NextRequest, context: RouteContext) {
   const auth = await requirePermission(req, "tours:write");
   if (!auth.ok) return auth.response;

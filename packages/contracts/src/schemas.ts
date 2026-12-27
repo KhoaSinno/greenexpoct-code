@@ -147,6 +147,38 @@ export const CreateMediaJobSchema = z.object({
       autoGround: z.boolean().default(true),
       losslessKtx2: z.boolean().default(true),
       locale: LocaleSchema.optional(),
+      ttsScript: z.string().max(5000).optional(),
+      slug: z.string().max(80).optional(),
     })
     .default({}),
+});
+
+export const ChangeOwnPasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Vui lòng nhập mật khẩu hiện tại."),
+  newPassword: z
+    .string()
+    .min(10, "Mật khẩu mới phải có tối thiểu 10 ký tự.")
+    .max(128),
+});
+
+export const RegisterMediaAssetSchema = z.object({
+  storageKey: z.string().trim().min(1).max(500),
+  kind: z.enum([
+    "GLB_MASTER",
+    "GLB_MOBILE",
+    "USDZ",
+    "IMAGE",
+    "TOUR_ZIP",
+    "TTS_AUDIO",
+    "RAW_3D",
+  ]),
+  mimeType: z.string().trim().min(1).max(120),
+  sizeBytes: z.number().int().positive(),
+});
+
+export const TranslateContentSchema = z.object({
+  entityType: z.enum(["Product", "TourScene"]),
+  sourceLocale: z.literal("vi").default("vi"),
+  targetLocale: z.literal("en").default("en"),
+  payload: z.record(z.unknown()),
 });
