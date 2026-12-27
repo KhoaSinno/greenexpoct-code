@@ -1,12 +1,16 @@
 import crypto from "crypto";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { prisma } from "@greenexpo/db";
-import { sanitizeSlug, uploadBuffer } from "@greenexpo/storage";
+import { resolveMediaUrl, sanitizeSlug, uploadBuffer } from "@greenexpo/storage";
 
 const VOICE_MAP: Record<"vi" | "en", string> = {
   vi: "vi-VN-HoaiMyNeural",
   en: "en-US-AriaNeural",
 };
+
+// 5-minute circuit breaker so VPS datacenter IP blocks on Edge TTS skip dead waits
+let edgeCircuitOpenUntil = 0;
+const EDGE_CIRCUIT_COOLDOWN_MS = 5 * 60 * 1000;
 
 function escapeXml(text: string): string {
   return text
@@ -17,27 +21,138 @@ function escapeXml(text: string): string {
     .replace(/'/g, "&apos;");
 }
 
-async function synthesizeEdgeTts(text: string, locale: "vi" | "en"): Promise<Buffer> {
+function stripHtmlTags(text: string): string {
+  return text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function splitTextForChunks(text: string, maxLen = 175): string[] {
+  const sentences = text
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(/(?<=[.!?;:,\n])\s+/);
+
+  const chunks: string[] = [];
+  let current = "";
+
+  for (const sentence of sentences) {
+    if (!sentence) continue;
+    if (sentence.length > maxLen) {
+      if (current) {
+        chunks.push(current.trim());
+        current = "";
+      }
+      const words = sentence.split(" ");
+      let part = "";
+      for (const word of words) {
+        if ((part + " " + word).trim().length > maxLen) {
+          if (part) chunks.push(part.trim());
+          part = word;
+        } else {
+          part = (part + " " + word).trim();
+        }
+      }
+      if (part) chunks.push(part.trim());
+    } else if ((current + " " + sentence).trim().length > maxLen) {
+      if (current) chunks.push(current.trim());
+      current = sentence;
+    } else {
+      current = (current + " " + sentence).trim();
+    }
+  }
+  if (current) chunks.push(current.trim());
+  return chunks;
+}
+
+async function synthesizeViaGoogleFallback(
+  text: string,
+  locale: "vi" | "en"
+): Promise<Buffer> {
+  const chunks = splitTextForChunks(text, 175);
+  const buffers = await Promise.all(
+    chunks.map(async (chunk) => {
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${locale}&q=${encodeURIComponent(
+        chunk
+      )}`;
+      const res = await fetch(url, {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36",
+        },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) {
+        throw new Error(`Google TTS fallback HTTP ${res.status}`);
+      }
+      return Buffer.from(await res.arrayBuffer());
+    })
+  );
+
+  const combined = Buffer.concat(buffers);
+  if (combined.byteLength < 512) {
+    throw new Error("Google TTS fallback returned empty audio.");
+  }
+  return combined;
+}
+
+async function synthesizeViaEdgeOnce(
+  text: string,
+  locale: "vi" | "en"
+): Promise<Buffer> {
   const tts = new MsEdgeTTS();
   await tts.setMetadata(
     VOICE_MAP[locale],
     OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3
   );
   const { audioStream } = tts.toStream(escapeXml(text));
-  const chunks: Buffer[] = [];
-  for await (const chunk of audioStream) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+
+  return new Promise<Buffer>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    const timer = setTimeout(() => {
+      reject(new Error("Edge TTS timed out after 8s"));
+    }, 8_000);
+
+    audioStream.on("data", (chunk: Buffer) => {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    });
+    audioStream.on("end", () => {
+      clearTimeout(timer);
+      const buf = Buffer.concat(chunks);
+      if (buf.byteLength < 512) {
+        reject(new Error("Edge TTS returned empty/truncated stream"));
+      } else {
+        resolve(buf);
+      }
+    });
+    audioStream.on("error", (err: Error) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+}
+
+async function synthesizeResilientMp3(
+  text: string,
+  locale: "vi" | "en"
+): Promise<{ buffer: Buffer; engine: "edge" | "google-fallback" }> {
+  if (Date.now() > edgeCircuitOpenUntil) {
+    try {
+      const buffer = await synthesizeViaEdgeOnce(text, locale);
+      return { buffer, engine: "edge" };
+    } catch (err) {
+      console.warn(
+        `[MediaWorker][TTS] Edge TTS failed (${err instanceof Error ? err.message : "error"}), opening 5m circuit breaker and switching to Google MP3 fallback.`
+      );
+      edgeCircuitOpenUntil = Date.now() + EDGE_CIRCUIT_COOLDOWN_MS;
+    }
   }
-  const buf = Buffer.concat(chunks);
-  if (buf.byteLength < 256) {
-    throw new Error("Edge TTS returned empty audio stream.");
-  }
-  return buf;
+
+  const buffer = await synthesizeViaGoogleFallback(text, locale);
+  return { buffer, engine: "google-fallback" };
 }
 
 /**
- * Pre-renders static MP3 narration to Cloudflare R2 so high-traffic QR visitors
- * download cached CDN audio with zero dependency on live third-party TTS APIs.
+ * Pre-renders static MP3 narration to Cloudflare R2 with 100% VPS resilience
+ * (Edge TTS with 5m circuit breaker + chunked Google TTS MP3 fallback).
  */
 export async function processRenderTtsJob(params: {
   entityType: "Product" | "TourScene";
@@ -47,16 +162,19 @@ export async function processRenderTtsJob(params: {
   slug: string;
   onProgress: (pct: number) => Promise<void>;
 }) {
-  const cleanText = params.ttsScript.trim();
+  const cleanText = stripHtmlTags(params.ttsScript).slice(0, 3000);
   if (!cleanText) throw new Error("Empty TTS script.");
 
   await params.onProgress(20);
-  const mp3Buffer = await synthesizeEdgeTts(cleanText, params.locale);
+  const { buffer: mp3Buffer, engine } = await synthesizeResilientMp3(
+    cleanText,
+    params.locale
+  );
   await params.onProgress(70);
 
   const hash = crypto
     .createHash("sha256")
-    .update(`${params.locale}:${cleanText}`)
+    .update(`${params.locale}:${engine}:${cleanText}`)
     .digest("hex")
     .slice(0, 10);
   const safeSlug = sanitizeSlug(params.slug);
@@ -104,5 +222,10 @@ export async function processRenderTtsJob(params: {
   });
 
   await params.onProgress(100);
-  return { storageKey, sizeBytes: mp3Buffer.byteLength };
+  return {
+    storageKey,
+    publicUrl: resolveMediaUrl(storageKey),
+    sizeBytes: mp3Buffer.byteLength,
+    engine,
+  };
 }

@@ -21,11 +21,8 @@ export default async function AdminProductsPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-[#1e2a1f]">
-            Quản lý Sản phẩm 3D / AR ({products.length})
+            Sản phẩm 3D / AR ({products.length})
           </h1>
-          <p className="text-xs text-[#5e6b60]">
-            Hỗ trợ song ngữ VI/EN, tự động dịch Gemini 3.5 Flash-Lite, upload R2 và xuất QR Standee
-          </p>
         </div>
         <Link
           href="/products/new"

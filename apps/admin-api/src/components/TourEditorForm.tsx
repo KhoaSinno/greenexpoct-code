@@ -9,11 +9,14 @@ import {
   Volume2,
   CheckCircle2,
   AlertCircle,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import { BilingualTabs } from "./BilingualTabs";
 import { DirectR2Uploader } from "./DirectR2Uploader";
 import { JobProgressBadge } from "./JobProgressBadge";
 import { QrExportModal } from "./QrExportModal";
+import { RichTextEditor } from "./RichTextEditor";
 import { resolvePreviewUrl, slugifyVietnamese } from "@/lib/cdn";
 
 export interface TourTranslationForm {
@@ -52,7 +55,8 @@ function emptyTourTranslation(locale: "vi" | "en"): TourTranslationForm {
     locale,
     title: "",
     tagline: "",
-    location: locale === "en" ? "Can Tho Green Expo 2027" : "Không gian 360° Cần Thơ",
+    location:
+      locale === "en" ? "Can Tho Green Expo 2027" : "Không gian 360° Cần Thơ",
     zone: "",
     description: "",
     intro: "",
@@ -78,12 +82,13 @@ export function TourEditorForm({
   const isEdit = Boolean(initial?.id);
 
   const [slug, setSlug] = useState(initial?.slug || "");
-  const [number, setNumber] = useState(initial?.number || "01");
-  const [zoneColor, setZoneColor] = useState(initial?.zoneColor || "var(--forest)");
+  const [slugManual, setSlugManual] = useState(isEdit);
+  const [number, setNumber] = useState(initial?.number || "05");
+  const [zoneColor] = useState(initial?.zoneColor || "var(--forest)");
   const [thumbnailKey, setThumbnailKey] = useState(initial?.thumbnailKey || "");
-  const [tourSourceType, setTourSourceType] = useState<"EXTERNAL_URL" | "ZIP_PACKAGE">(
-    initial?.tourSourceType || "EXTERNAL_URL"
-  );
+  const [tourSourceType, setTourSourceType] = useState<
+    "EXTERNAL_URL" | "ZIP_PACKAGE"
+  >(initial?.tourSourceType || "EXTERNAL_URL");
   const [tourEntryKey, setTourEntryKey] = useState(initial?.tourEntryKey || "");
   const [tourStoragePrefix, setTourStoragePrefix] = useState(
     initial?.tourStoragePrefix || ""
@@ -91,7 +96,7 @@ export function TourEditorForm({
   const [status, setStatus] = useState<"DRAFT" | "PUBLISHED">(
     initial?.status || "DRAFT"
   );
-  const [sortOrder, setSortOrder] = useState(initial?.sortOrder ?? 0);
+  const [sortOrder] = useState(initial?.sortOrder ?? 0);
   const [relatedProductIds, setRelatedProductIds] = useState<string[]>(
     initial?.relatedProductIds || []
   );
@@ -160,17 +165,17 @@ export function TourEditorForm({
         description: t.description ?? prev.description,
         intro: t.intro ?? prev.intro,
         storyLead: t.storyLead ?? prev.storyLead,
-        storyBlocks: Array.isArray(t.storyBlocks) ? t.storyBlocks : prev.storyBlocks,
+        storyBlocks: Array.isArray(t.storyBlocks)
+          ? t.storyBlocks
+          : prev.storyBlocks,
         steps: Array.isArray(t.steps) ? t.steps : prev.steps,
         metrics: Array.isArray(t.metrics) ? t.metrics : prev.metrics,
         ttsScript: t.ttsScript ?? prev.ttsScript,
       }));
       setActiveLocale("en");
-      setFeedback({
-        ok: `Đã tự động dịch Tour 360° VI → EN bằng ${data.model}!`,
-      });
+      setFeedback({ ok: "Đã dịch tự động sang Tiếng Anh." });
     } catch {
-      setFeedback({ err: "Lỗi mạng khi gọi Gemini Translate." });
+      setFeedback({ err: "Lỗi kết nối khi dịch tự động." });
     } finally {
       setTranslating(false);
     }
@@ -178,9 +183,7 @@ export function TourEditorForm({
 
   async function handleTriggerZipExtract(rawZipKey: string) {
     if (!initial?.id) {
-      setFeedback({
-        err: "Hãy bấm Lưu Tour 360° (nháp) trước khi tải lên gói .zip để Worker giải nén.",
-      });
+      setFeedback({ err: "Vui lòng bấm Lưu khu 360° trước khi tải gói .zip." });
       return;
     }
     const res = await fetch("/api/admin/jobs", {
@@ -198,13 +201,13 @@ export function TourEditorForm({
     if (res.ok && data.job?.id) {
       setZipJobId(data.job.id);
     } else {
-      setFeedback({ err: data.error || "Không thể tạo job giải nén Tour 360°." });
+      setFeedback({ err: data.error || "Không thể giải nén gói Tour 360°." });
     }
   }
 
   async function handleTriggerTts(locale: "vi" | "en") {
     if (!initial?.id) {
-      setFeedback({ err: "Hãy bấm Lưu Tour trước khi tạo MP3 thuyết minh." });
+      setFeedback({ err: "Vui lòng bấm Lưu khu 360° trước khi tạo âm thanh." });
       return;
     }
     const script = (locale === "vi" ? vi.ttsScript : en.ttsScript).trim();
@@ -227,7 +230,7 @@ export function TourEditorForm({
     if (res.ok && data.job?.id) {
       setTtsJobId(data.job.id);
     } else {
-      setFeedback({ err: data.error || "Không thể tạo job thuyết minh MP3." });
+      setFeedback({ err: data.error || "Không thể tạo âm thanh thuyết minh." });
     }
   }
 
@@ -236,6 +239,8 @@ export function TourEditorForm({
     setFeedback({});
     setSaving(true);
 
+    const finalSlug =
+      slug.trim() || slugifyVietnamese(vi.title) || `tour-${Date.now()}`;
     const translations: TourTranslationForm[] = [vi];
     if (en.title.trim()) translations.push(en);
 
@@ -245,7 +250,7 @@ export function TourEditorForm({
         method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          slug: slug.trim(),
+          slug: finalSlug,
           number: number.trim(),
           zoneColor,
           thumbnailKey: thumbnailKey.trim(),
@@ -263,7 +268,7 @@ export function TourEditorForm({
         setFeedback({ err: data.error || "Không thể lưu Tour 360°." });
         return;
       }
-      setFeedback({ ok: "Đã lưu Tour 360° và đồng bộ cache trang công khai!" });
+      setFeedback({ ok: "Đã lưu Tour 360°." });
       if (!isEdit && data.tour?.id) {
         router.push(`/tours/${data.tour.id}`);
       } else {
@@ -278,7 +283,7 @@ export function TourEditorForm({
 
   async function handleDelete() {
     if (!initial?.id) return;
-    if (!confirm(`Xóa vĩnh viễn không gian 360° "${vi.title || slug}"?`)) return;
+    if (!confirm(`Xóa khu vực 360° "${vi.title || slug}"?`)) return;
     const res = await fetch(`/api/admin/tours/${initial.id}`, {
       method: "DELETE",
     });
@@ -295,16 +300,11 @@ export function TourEditorForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#eadfd1] bg-white p-4 shadow-xs">
-        <div>
-          <h1 className="text-lg font-bold text-[#1e2a1f]">
-            {isEdit ? `Chỉnh sửa Tour 360°: ${vi.title || slug}` : "Thêm Khu vực Tour 360° mới"}
-          </h1>
-          <p className="text-xs text-[#5e6b60]">
-            Hỗ trợ link ngoài (Panoee) hoặc upload gói .zip trực tiếp lên R2 để Worker giải nén streaming
-          </p>
-        </div>
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#eadfd1] bg-white px-5 py-4 shadow-xs">
+        <h1 className="text-lg font-bold text-[#1e2a1f]">
+          {isEdit ? vi.title || slug : "Thêm khu vực 360° mới"}
+        </h1>
         <div className="flex flex-wrap items-center gap-2">
           {isEdit && slug && (
             <button
@@ -313,7 +313,7 @@ export function TourEditorForm({
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#dccdba] bg-[#faf4ee] px-3 py-2 text-xs font-bold text-[#105000] cursor-pointer"
             >
               <QrCode className="h-4 w-4" />
-              <span>QR Standee</span>
+              <span>Mã QR</span>
             </button>
           )}
           {isEdit && (
@@ -362,10 +362,10 @@ export function TourEditorForm({
               onAutoTranslate={handleAutoTranslate}
             />
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Tiêu đề khu vực ({activeLocale.toUpperCase()}) *
+                  Tiêu đề khu vực *
                 </label>
                 <input
                   type="text"
@@ -374,17 +374,17 @@ export function TourEditorForm({
                   onChange={(e) => {
                     const val = e.target.value;
                     setCurrent((p) => ({ ...p, title: val }));
-                    if (!isEdit && activeLocale === "vi" && !slug) {
+                    if (activeLocale === "vi" && !slugManual) {
                       setSlug(slugifyVietnamese(val));
                     }
                   }}
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm outline-none focus:border-[#105000]"
                 />
               </div>
 
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Khẩu hiệu / Tagline ({activeLocale.toUpperCase()})
+                  Khẩu hiệu
                 </label>
                 <input
                   type="text"
@@ -398,7 +398,7 @@ export function TourEditorForm({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Tên phân khu
+                  Phân khu
                 </label>
                 <input
                   type="text"
@@ -412,7 +412,7 @@ export function TourEditorForm({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Vị trí hiển thị
+                  Vị trí
                 </label>
                 <input
                   type="text"
@@ -434,7 +434,7 @@ export function TourEditorForm({
                   onChange={(e) =>
                     setCurrent((p) => ({ ...p, description: e.target.value }))
                   }
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm outline-none focus:border-[#105000]"
                 />
               </div>
 
@@ -442,29 +442,27 @@ export function TourEditorForm({
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
                   Giới thiệu chi tiết
                 </label>
-                <textarea
-                  rows={3}
+                <RichTextEditor
                   value={current.intro}
-                  onChange={(e) =>
-                    setCurrent((p) => ({ ...p, intro: e.target.value }))
+                  onChange={(html) =>
+                    setCurrent((p) => ({ ...p, intro: html }))
                   }
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm"
                 />
               </div>
 
-              <div className="sm:col-span-2 space-y-2 border-t border-[#eadfd1] pt-3">
+              <div className="sm:col-span-2 space-y-2.5 border-t border-[#eadfd1] pt-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-bold text-[#1e2a1f]">
-                    Kịch bản thuyết minh ({activeLocale.toUpperCase()})
+                    Kịch bản thuyết minh
                   </label>
                   {isEdit && (
                     <button
                       type="button"
                       onClick={() => handleTriggerTts(activeLocale)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#105000] px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#105000] px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
-                      <span>Sinh sẵn MP3 lên R2 ({activeLocale.toUpperCase()})</span>
+                      <span>Tạo âm thanh MP3</span>
                     </button>
                   )}
                 </div>
@@ -474,12 +472,14 @@ export function TourEditorForm({
                   onChange={(e) =>
                     setCurrent((p) => ({ ...p, ttsScript: e.target.value }))
                   }
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm outline-none focus:border-[#105000]"
                 />
                 {current.ttsAudioKey && (
                   <audio
+                    key={current.ttsAudioKey}
                     controls
-                    className="w-full h-9"
+                    preload="metadata"
+                    className="w-full h-10"
                     src={resolvePreviewUrl(current.ttsAudioKey, cdnBaseUrl)}
                   />
                 )}
@@ -499,24 +499,41 @@ export function TourEditorForm({
           </div>
         </div>
 
-        {/* RIGHT: Source, Thumbnail & Linked 3D Products */}
+        {/* RIGHT: Source, Thumbnail & Linked Products */}
         <div className="space-y-5 lg:col-span-5">
           <div className="rounded-2xl border border-[#eadfd1] bg-white p-5 space-y-3.5">
             <h2 className="text-sm font-bold text-[#1e2a1f]">
-              Nguồn Tour 360° &amp; Ảnh đại diện
+              Nguồn 360° &amp; Ảnh đại diện
             </h2>
 
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Slug *
-                </label>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-xs font-semibold text-[#5e6b60]">
+                    Đường dẫn
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSlugManual((v) => !v)}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#105000] hover:underline cursor-pointer"
+                  >
+                    {slugManual ? (
+                      <Lock className="h-3 w-3" />
+                    ) : (
+                      <Unlock className="h-3 w-3" />
+                    )}
+                    <span>{slugManual ? "Khóa" : "Sửa"}</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   required
+                  readOnly={!slugManual}
                   value={slug}
                   onChange={(e) => setSlug(slugifyVietnamese(e.target.value))}
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 font-mono text-xs"
+                  className={`w-full rounded-xl border border-[#dccdba] px-3 py-2 font-mono text-xs ${
+                    slugManual ? "bg-white" : "bg-[#faf4ee] text-[#5e6b60]"
+                  }`}
                 />
               </div>
               <div>
@@ -544,13 +561,13 @@ export function TourEditorForm({
                   }
                   className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-xs font-bold"
                 >
-                  <option value="DRAFT">Nháp (DRAFT)</option>
-                  <option value="PUBLISHED">Công khai (PUBLISHED)</option>
+                  <option value="DRAFT">Bản nháp</option>
+                  <option value="PUBLISHED">Công khai</option>
                 </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Loại nguồn 360°
+                  Nguồn dữ liệu
                 </label>
                 <select
                   value={tourSourceType}
@@ -561,21 +578,20 @@ export function TourEditorForm({
                   }
                   className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-xs font-bold"
                 >
-                  <option value="EXTERNAL_URL">Link ngoài (Panoee...)</option>
-                  <option value="ZIP_PACKAGE">Gói .zip trên R2</option>
+                  <option value="EXTERNAL_URL">Đường dẫn ngoài</option>
+                  <option value="ZIP_PACKAGE">Gói .zip tải lên</option>
                 </select>
               </div>
             </div>
 
-            {tourSourceType === "ZIP_PACKAGE" ? (
+            {tourSourceType === "ZIP_PACKAGE" && (
               <div className="space-y-2">
                 <DirectR2Uploader
-                  label="Tải gói Tour 360° HTML5 (.zip)"
+                  label="Gói Tour 360° (.zip)"
                   accept=".zip"
                   purpose="tour-zip"
                   mediaKind="TOUR_ZIP"
                   slug={slug || "tour"}
-                  helperText="Upload thẳng lên R2 (tối đa 800 MB) → Worker tự giải nén streaming"
                   onUploaded={(res) => handleTriggerZipExtract(res.storageKey)}
                 />
                 {zipJobId && (
@@ -590,41 +606,35 @@ export function TourEditorForm({
                   />
                 )}
               </div>
-            ) : null}
+            )}
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                URL / Entry Key Tour 360° *
+                Liên kết Tour 360° *
               </label>
               <input
                 type="text"
                 required
                 value={tourEntryKey}
                 onChange={(e) => setTourEntryKey(e.target.value)}
-                placeholder="https://tour.panoee.net/... hoặc public/tours/.../index.html"
+                placeholder="https://tour.panoee.net/..."
                 className="w-full rounded-xl border border-[#dccdba] px-3 py-2 font-mono text-[11px]"
               />
             </div>
 
             <DirectR2Uploader
-              label="Ảnh đại diện Khu 360°"
-              accept=".webp,.jpg,.jpeg,.png,.avif"
+              label="Ảnh đại diện"
+              accept="image/*"
               purpose="image"
               mediaKind="IMAGE"
               slug={slug || "tour"}
               prefix="thumb"
+              autoWebp
+              previewUrl={resolvePreviewUrl(thumbnailKey, cdnBaseUrl)}
               onUploaded={(res) => setThumbnailKey(res.storageKey)}
-            />
-            <input
-              type="text"
-              required
-              value={thumbnailKey}
-              onChange={(e) => setThumbnailKey(e.target.value)}
-              className="w-full rounded-xl border border-[#dccdba] px-3 py-1.5 font-mono text-[11px]"
             />
           </div>
 
-          {/* Linked 3D Products */}
           <div className="rounded-2xl border border-[#eadfd1] bg-white p-5 space-y-3">
             <h2 className="text-sm font-bold text-[#1e2a1f]">
               Sản phẩm 3D gắn kết ({relatedProductIds.length})

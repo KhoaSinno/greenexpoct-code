@@ -42,11 +42,8 @@ export function JobsMonitorClient() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-[#1e2a1f]">
-            Giám sát Tiến trình Media Worker (BullMQ)
+            Tiến trình Media
           </h1>
-          <p className="text-xs text-[#5e6b60]">
-            Tự động làm mới mỗi 5 giây · Blender 4.2 + KTX2 UASTC + Streaming 360° Unzip + TTS
-          </p>
         </div>
         <button
           type="button"

@@ -11,12 +11,15 @@ import {
   QrCode,
   CheckCircle2,
   AlertCircle,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import { BilingualTabs } from "./BilingualTabs";
 import { DirectR2Uploader } from "./DirectR2Uploader";
 import { GlbLivePreview } from "./GlbLivePreview";
 import { JobProgressBadge } from "./JobProgressBadge";
 import { QrExportModal } from "./QrExportModal";
+import { RichTextEditor } from "./RichTextEditor";
 import { resolvePreviewUrl, slugifyVietnamese } from "@/lib/cdn";
 
 export interface ProductTranslationForm {
@@ -81,14 +84,14 @@ export function ProductEditorForm({
   const isEdit = Boolean(initial?.id);
 
   const [slug, setSlug] = useState(initial?.slug || "");
+  const [slugManual, setSlugManual] = useState(isEdit);
   const [category, setCategory] = useState<"craft" | "agri" | "heritage" | "eco">(
     initial?.category || "agri"
   );
-  const [categoryColor, setCategoryColor] = useState(
-    initial?.categoryColor || "var(--forest)"
-  );
+  const [categoryColor] = useState(initial?.categoryColor || "var(--forest)");
   const [traceabilityCode, setTraceabilityCode] = useState(
-    initial?.traceabilityCode || ""
+    initial?.traceabilityCode ||
+      `CTGE-2027-${Math.floor(100 + Math.random() * 900)}`
   );
   const [posterKey, setPosterKey] = useState(initial?.posterKey || "");
   const [glbMasterKey, setGlbMasterKey] = useState(initial?.glbMasterKey || "");
@@ -175,11 +178,9 @@ export function ProductEditorForm({
         ttsScript: t.ttsScript ?? prev.ttsScript,
       }));
       setActiveLocale("en");
-      setFeedback({
-        ok: `Đã tự động dịch VI → EN bằng ${data.model}! Hãy soát nhanh bên tab English rồi bấm Lưu.`,
-      });
+      setFeedback({ ok: "Đã dịch tự động sang Tiếng Anh." });
     } catch {
-      setFeedback({ err: "Lỗi mạng khi gọi Gemini Translate." });
+      setFeedback({ err: "Lỗi kết nối khi dịch tự động." });
     } finally {
       setTranslating(false);
     }
@@ -187,9 +188,7 @@ export function ProductEditorForm({
 
   async function handleTriggerConvert3D(rawKey: string) {
     if (!initial?.id) {
-      setFeedback({
-        err: "Hãy bấm Lưu sản phẩm (nháp) trước khi chạy chuyển đổi Blender 3D.",
-      });
+      setFeedback({ err: "Vui lòng bấm Lưu sản phẩm trước khi chuyển đổi 3D." });
       return;
     }
     const res = await fetch("/api/admin/jobs", {
@@ -207,13 +206,13 @@ export function ProductEditorForm({
     if (res.ok && data.job?.id) {
       setActiveJobId(data.job.id);
     } else {
-      setFeedback({ err: data.error || "Không thể tạo job chuyển đổi 3D." });
+      setFeedback({ err: data.error || "Không thể tạo tiến trình chuyển đổi 3D." });
     }
   }
 
   async function handleTriggerRenderTts(locale: "vi" | "en") {
     if (!initial?.id) {
-      setFeedback({ err: "Hãy bấm Lưu sản phẩm trước khi tạo MP3 thuyết minh." });
+      setFeedback({ err: "Vui lòng bấm Lưu sản phẩm trước khi tạo âm thanh." });
       return;
     }
     const script = (locale === "vi" ? vi.ttsScript : en.ttsScript).trim();
@@ -236,7 +235,7 @@ export function ProductEditorForm({
     if (res.ok && data.job?.id) {
       setTtsJobId(data.job.id);
     } else {
-      setFeedback({ err: data.error || "Không thể tạo job thuyết minh MP3." });
+      setFeedback({ err: data.error || "Không thể tạo âm thanh thuyết minh." });
     }
   }
 
@@ -245,6 +244,7 @@ export function ProductEditorForm({
     setFeedback({});
     setSaving(true);
 
+    const finalSlug = slug.trim() || slugifyVietnamese(vi.name) || `sp-${Date.now()}`;
     const translations: ProductTranslationForm[] = [vi];
     if (en.name.trim() && en.summary.trim() && en.story.trim()) {
       translations.push(en);
@@ -258,7 +258,7 @@ export function ProductEditorForm({
         method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          slug: slug.trim(),
+          slug: finalSlug,
           category,
           categoryColor,
           verified: true,
@@ -282,7 +282,7 @@ export function ProductEditorForm({
         setFeedback({ err: data.error || "Không thể lưu sản phẩm." });
         return;
       }
-      setFeedback({ ok: "Đã lưu sản phẩm và đồng bộ cache trang công khai!" });
+      setFeedback({ ok: "Đã lưu sản phẩm." });
       if (!isEdit && data.product?.id) {
         router.push(`/products/${data.product.id}`);
       } else {
@@ -297,7 +297,7 @@ export function ProductEditorForm({
 
   async function handleDelete() {
     if (!initial?.id) return;
-    if (!confirm(`Xóa vĩnh viễn sản phẩm "${vi.name || slug}"?`)) return;
+    if (!confirm(`Xóa sản phẩm "${vi.name || slug}"?`)) return;
     const res = await fetch(`/api/admin/products/${initial.id}`, {
       method: "DELETE",
     });
@@ -308,17 +308,11 @@ export function ProductEditorForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#eadfd1] bg-white p-4 shadow-xs">
-        <div>
-          <h1 className="text-lg font-bold text-[#1e2a1f]">
-            {isEdit ? `Chỉnh sửa: ${vi.name || slug}` : "Thêm Sản phẩm 3D mới"}
-          </h1>
-          <p className="text-xs text-[#5e6b60]">
-            Nhập Tiếng Việt → bấm Tự động dịch VI → EN (Gemini) → tải file 3D lên R2
-          </p>
-        </div>
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#eadfd1] bg-white px-5 py-4 shadow-xs">
+        <h1 className="text-lg font-bold text-[#1e2a1f]">
+          {isEdit ? vi.name || slug : "Thêm sản phẩm 3D mới"}
+        </h1>
         <div className="flex flex-wrap items-center gap-2">
           {isEdit && slug && (
             <button
@@ -327,7 +321,7 @@ export function ProductEditorForm({
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#dccdba] bg-[#faf4ee] px-3 py-2 text-xs font-bold text-[#105000] hover:bg-[#eaf2e1] cursor-pointer"
             >
               <QrCode className="h-4 w-4" />
-              <span>QR Standee</span>
+              <span>Mã QR</span>
             </button>
           )}
           {isEdit && (
@@ -377,10 +371,10 @@ export function ProductEditorForm({
               onAutoTranslate={handleAutoTranslate}
             />
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Tên sản phẩm ({activeLocale.toUpperCase()}) *
+                  Tên sản phẩm *
                 </label>
                 <input
                   type="text"
@@ -389,7 +383,7 @@ export function ProductEditorForm({
                   onChange={(e) => {
                     const val = e.target.value;
                     setCurrent((p) => ({ ...p, name: val }));
-                    if (!isEdit && activeLocale === "vi" && !slug) {
+                    if (activeLocale === "vi" && !slugManual) {
                       setSlug(slugifyVietnamese(val));
                     }
                   }}
@@ -399,7 +393,7 @@ export function ProductEditorForm({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Nhãn phân khu ({activeLocale.toUpperCase()})
+                  Nhãn phân khu
                 </label>
                 <input
                   type="text"
@@ -413,7 +407,7 @@ export function ProductEditorForm({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Xuất xứ ({activeLocale.toUpperCase()})
+                  Xuất xứ
                 </label>
                 <input
                   type="text"
@@ -427,7 +421,7 @@ export function ProductEditorForm({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Đơn vị sản xuất / Nghệ nhân
+                  Đơn vị sản xuất
                 </label>
                 <input
                   type="text"
@@ -441,7 +435,7 @@ export function ProductEditorForm({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Chứng nhận (OCOP / VietGAP / FSC)
+                  Chứng nhận
                 </label>
                 <input
                   type="text"
@@ -455,7 +449,7 @@ export function ProductEditorForm({
 
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Mô tả ngắn ({activeLocale.toUpperCase()}) *
+                  Mô tả ngắn *
                 </label>
                 <textarea
                   rows={2}
@@ -464,22 +458,19 @@ export function ProductEditorForm({
                   onChange={(e) =>
                     setCurrent((p) => ({ ...p, summary: e.target.value }))
                   }
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm outline-none focus:border-[#105000]"
                 />
               </div>
 
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Câu chuyện sản phẩm ({activeLocale.toUpperCase()}) *
+                  Câu chuyện sản phẩm *
                 </label>
-                <textarea
-                  rows={4}
-                  required={activeLocale === "vi"}
+                <RichTextEditor
                   value={current.story}
-                  onChange={(e) =>
-                    setCurrent((p) => ({ ...p, story: e.target.value }))
+                  onChange={(html) =>
+                    setCurrent((p) => ({ ...p, story: html }))
                   }
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -488,7 +479,7 @@ export function ProductEditorForm({
             <div className="space-y-2 border-t border-[#eadfd1] pt-3">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-[#1e2a1f]">
-                  Hành trình / Truy xuất nguồn gốc ({activeLocale.toUpperCase()})
+                  Truy xuất nguồn gốc
                 </label>
                 <button
                   type="button"
@@ -541,7 +532,7 @@ export function ProductEditorForm({
                         ),
                       }))
                     }
-                    className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                    className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -550,19 +541,19 @@ export function ProductEditorForm({
             </div>
 
             {/* TTS Audio Script + Pre-render */}
-            <div className="space-y-2 border-t border-[#eadfd1] pt-3">
+            <div className="space-y-2.5 border-t border-[#eadfd1] pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-bold text-[#1e2a1f]">
-                  Kịch bản thuyết minh ({activeLocale.toUpperCase()})
+                  Kịch bản thuyết minh
                 </label>
                 {isEdit && (
                   <button
                     type="button"
                     onClick={() => handleTriggerRenderTts(activeLocale)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#105000] px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#105000] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#0a3a14] cursor-pointer"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
-                    <span>Sinh sẵn MP3 lên R2 ({activeLocale.toUpperCase()})</span>
+                    <span>Tạo âm thanh MP3</span>
                   </button>
                 )}
               </div>
@@ -572,12 +563,14 @@ export function ProductEditorForm({
                 onChange={(e) =>
                   setCurrent((p) => ({ ...p, ttsScript: e.target.value }))
                 }
-                className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm outline-none focus:border-[#105000]"
               />
               {current.ttsAudioKey && (
                 <audio
+                  key={current.ttsAudioKey}
                   controls
-                  className="w-full h-9"
+                  preload="metadata"
+                  className="w-full h-10"
                   src={resolvePreviewUrl(current.ttsAudioKey, cdnBaseUrl)}
                 />
               )}
@@ -596,24 +589,46 @@ export function ProductEditorForm({
           </div>
         </div>
 
-        {/* RIGHT: Shared Metadata + R2 Direct Uploads + 3D Preview (5 cols) */}
+        {/* RIGHT: Settings + Media (5 cols) */}
         <div className="space-y-5 lg:col-span-5">
           <div className="rounded-2xl border border-[#eadfd1] bg-white p-5 space-y-3.5">
             <h2 className="text-sm font-bold text-[#1e2a1f]">
-              Cấu hình chung &amp; Xuất bản
+              Cấu hình &amp; Xuất bản
             </h2>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Slug URL *
-                </label>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-xs font-semibold text-[#5e6b60]">
+                    Đường dẫn (Tự động sinh)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSlugManual((v) => !v)}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#105000] hover:underline cursor-pointer"
+                  >
+                    {slugManual ? (
+                      <>
+                        <Lock className="h-3 w-3" />
+                        <span>Khóa tự động</span>
+                      </>
+                    ) : (
+                      <>
+                        <Unlock className="h-3 w-3" />
+                        <span>Sửa tay</span>
+                      </>
+                    )}
+                  </button>
+                </div>
                 <input
                   type="text"
                   required
+                  readOnly={!slugManual}
                   value={slug}
                   onChange={(e) => setSlug(slugifyVietnamese(e.target.value))}
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 font-mono text-xs"
+                  className={`w-full rounded-xl border border-[#dccdba] px-3 py-2 font-mono text-xs ${
+                    slugManual ? "bg-white" : "bg-[#faf4ee] text-[#5e6b60]"
+                  }`}
                 />
               </div>
 
@@ -628,8 +643,8 @@ export function ProductEditorForm({
                   }
                   className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-xs font-bold"
                 >
-                  <option value="DRAFT">Nháp (DRAFT)</option>
-                  <option value="PUBLISHED">Công khai (PUBLISHED)</option>
+                  <option value="DRAFT">Bản nháp</option>
+                  <option value="PUBLISHED">Công khai</option>
                 </select>
               </div>
 
@@ -646,16 +661,16 @@ export function ProductEditorForm({
                   }
                   className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-xs font-bold"
                 >
-                  <option value="agri">Nông nghiệp xanh (agri)</option>
-                  <option value="eco">Sinh thái &amp; Làng hoa (eco)</option>
-                  <option value="craft">Trà đạo &amp; Mỹ nghệ (craft)</option>
-                  <option value="heritage">Di sản Tây Đô (heritage)</option>
+                  <option value="agri">Nông nghiệp xanh</option>
+                  <option value="eco">Sinh thái &amp; Làng hoa</option>
+                  <option value="craft">Trà đạo &amp; Mỹ nghệ</option>
+                  <option value="heritage">Di sản Tây Đô</option>
                 </select>
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Kích thước thực (cm)
+                  Kích thước thực
                 </label>
                 <input
                   type="text"
@@ -667,78 +682,65 @@ export function ProductEditorForm({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Thứ tự &amp; Mã truy xuất
+                  Thứ tự hiển thị
                 </label>
-                <div className="flex gap-1.5">
-                  <input
-                    type="number"
-                    value={sortOrder}
-                    onChange={(e) => setSortOrder(Number(e.target.value))}
-                    className="w-16 rounded-xl border border-[#dccdba] px-2 py-2 text-xs"
-                  />
-                  <input
-                    type="text"
-                    placeholder="CTGE-2027-..."
-                    value={traceabilityCode}
-                    onChange={(e) => setTraceabilityCode(e.target.value)}
-                    className="flex-1 rounded-xl border border-[#dccdba] px-2.5 py-2 font-mono text-xs"
-                  />
-                </div>
+                <input
+                  type="number"
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(Number(e.target.value))}
+                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div className="col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
+                  Mã truy xuất
+                </label>
+                <input
+                  type="text"
+                  value={traceabilityCode}
+                  onChange={(e) => setTraceabilityCode(e.target.value)}
+                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 font-mono text-xs"
+                />
               </div>
             </div>
           </div>
 
-          {/* 3D & Media R2 Panel */}
-          <div className="rounded-2xl border border-[#eadfd1] bg-white p-5 space-y-4">
+          {/* Media Panel */}
+          <div className="rounded-2xl border border-[#eadfd1] bg-white p-5 space-y-3.5">
             <h2 className="text-sm font-bold text-[#1e2a1f]">
-              Ảnh Poster &amp; Mô hình 3D (Cloudflare R2)
+              Ảnh đại diện &amp; Mô hình 3D
             </h2>
 
             <DirectR2Uploader
-              label="Ảnh đại diện (WebP / JPG / PNG)"
-              accept=".webp,.jpg,.jpeg,.png,.avif"
+              label="Ảnh đại diện"
+              accept="image/*"
               purpose="image"
               mediaKind="IMAGE"
               slug={slug || "product"}
               prefix="poster"
+              autoWebp
+              previewUrl={resolvePreviewUrl(posterKey, cdnBaseUrl)}
               onUploaded={(res) => setPosterKey(res.storageKey)}
-            />
-            <input
-              type="text"
-              required
-              placeholder="posterKey (VD: public/images/... hoặc /images/...)"
-              value={posterKey}
-              onChange={(e) => setPosterKey(e.target.value)}
-              className="w-full rounded-xl border border-[#dccdba] px-3 py-1.5 font-mono text-[11px]"
             />
 
             <DirectR2Uploader
-              label="Mô hình 3D chuẩn (.glb)"
+              label="Mô hình 3D (.glb)"
               accept=".glb"
               purpose="model"
               mediaKind="GLB_MASTER"
               slug={slug || "product"}
               prefix="master"
-              helperText="Upload trực tiếp lên R2 (tối đa 250 MB)"
               onUploaded={(res) => setGlbMasterKey(res.storageKey)}
-            />
-            <input
-              type="text"
-              required
-              placeholder="glbMasterKey"
-              value={glbMasterKey}
-              onChange={(e) => setGlbMasterKey(e.target.value)}
-              className="w-full rounded-xl border border-[#dccdba] px-3 py-1.5 font-mono text-[11px]"
             />
 
             <DirectR2Uploader
-              label="Tự động chuyển đổi & nén siêu nét từ .fbx / .obj / .zip"
+              label="Chuyển đổi tự động (.fbx / .obj / .zip)"
               accept=".fbx,.obj,.zip"
               purpose="raw-3d"
               mediaKind="RAW_3D"
               slug={slug || "product"}
               prefix="raw3d"
-              helperText="Đẩy vào Media Worker (Blender 4.2 + Meshopt + KTX2 UASTC + USDZ)"
               onUploaded={(res) => handleTriggerConvert3D(res.storageKey)}
             />
 

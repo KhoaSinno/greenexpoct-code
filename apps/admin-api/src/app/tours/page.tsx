@@ -24,11 +24,8 @@ export default async function AdminToursPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-[#1e2a1f]">
-            Quản lý Khu vực Tour 360° ({tours.length})
+            Khu vực Tour 360° ({tours.length})
           </h1>
-          <p className="text-xs text-[#5e6b60]">
-            Hỗ trợ Link Panoee ngoài hoặc Upload gói .zip trực tiếp lên R2 cho Worker giải nén streaming
-          </p>
         </div>
         <Link
           href="/tours/new"

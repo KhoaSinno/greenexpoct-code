@@ -65,9 +65,6 @@ export default async function AdminDashboardPage() {
           <h1 className="text-xl font-bold text-[#1e2a1f]">
             Bảng điều khiển · CANTHO GREEN EXPO 2027
           </h1>
-          <p className="text-xs text-[#5e6b60]">
-            Quản lý tập trung nội dung song ngữ VI/EN, mô hình 3D siêu nét trên R2 và Tour 360°
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link

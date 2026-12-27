@@ -61,11 +61,8 @@ export function UsersManagerClient() {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold text-[#1e2a1f]">
-          Quản lý Tài khoản Admin (SUPER_ADMIN Only)
+          Tài khoản Admin
         </h1>
-        <p className="text-xs text-[#5e6b60]">
-          Tạo tài khoản ADMIN bàn giao cho Ban Tổ Chức / Khách hàng và thu hồi phiên tức thì qua Redis
-        </p>
       </div>
 
       {error && (

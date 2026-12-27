@@ -30,6 +30,7 @@ import {
 import { PRODUCTS, type ProductItem } from "@/data/products";
 import type { Locale } from "@greenexpo/contracts/locale";
 import { getUiCopy } from "@/lib/ui-copy";
+import { containsHtmlMarkup, sanitizeRichText } from "@/lib/sanitize-html";
 import { EdgeTtsPlayer } from "./EdgeTtsPlayer";
 import { QrCodeCard } from "./QrCodeCard";
 
@@ -464,12 +465,22 @@ export function Tour360DetailView({
               <span className="gv-ey">
                 {locale === "en" ? "OVERVIEW" : "GIỚI THIỆU"}
               </span>
-              <p
-                className="text-[16px] leading-[1.7]"
-                style={{ color: "var(--ink)" }}
-              >
-                {scene.intro}
-              </p>
+              {containsHtmlMarkup(scene.intro) ? (
+                <div
+                  className="text-[16px] leading-[1.7] space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h3]:text-base [&_h3]:font-bold [&_strong]:font-bold"
+                  style={{ color: "var(--ink)" }}
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeRichText(scene.intro),
+                  }}
+                />
+              ) : (
+                <p
+                  className="text-[16px] leading-[1.7]"
+                  style={{ color: "var(--ink)" }}
+                >
+                  {scene.intro}
+                </p>
+              )}
             </section>
 
             {/* CÂU CHUYỆN MÔ HÌNH (section.xwk.xms) */}
