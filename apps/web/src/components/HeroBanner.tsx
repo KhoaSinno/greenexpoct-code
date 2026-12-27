@@ -18,7 +18,7 @@ export function HeroBanner({ locale = "vi" }: { locale?: Locale }) {
         {/* Full-bleed background architectural pavilion photo */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/hero-cantho-pavilion.jpg"
+          src="/hero-cantho-pavilion.webp"
           alt="Nhà triển lãm xanh CANTHO GREEN EXPO 2027"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />

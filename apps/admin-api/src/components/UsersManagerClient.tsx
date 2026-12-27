@@ -1,21 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { UserPlus, ShieldAlert } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import type { AdminUserDTO } from "@greenexpo/contracts/types";
+import { useToast } from "./ToastProvider";
 
 export function UsersManagerClient() {
+  const toast = useToast();
   const [users, setUsers] = useState<AdminUserDTO[]>([]);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState("");
-  const [error, setError] = useState("");
 
   async function loadUsers() {
     const res = await fetch("/api/admin/users");
     if (res.status === 403) {
-      setError("Chỉ tài khoản SUPER_ADMIN mới có quyền truy cập trang này.");
+      toast.error("Chỉ tài khoản SUPER_ADMIN mới có quyền truy cập trang này.");
       return;
     }
     const data = await res.json();
@@ -24,12 +24,11 @@ export function UsersManagerClient() {
 
   useEffect(() => {
     loadUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
-    setMsg("");
     const res = await fetch("/api/admin/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -37,24 +36,30 @@ export function UsersManagerClient() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || "Không thể tạo tài khoản.");
+      toast.error(data.error || "Không thể tạo tài khoản.");
       return;
     }
     setEmail("");
     setFullName("");
     setPassword("");
-    setMsg(`Đã tạo tài khoản ADMIN: ${data.user.email}`);
+    toast.success(`Đã tạo tài khoản ADMIN: ${data.user.email}`);
     loadUsers();
   }
 
   async function toggleActive(u: AdminUserDTO) {
-    setError("");
     const res = await fetch(`/api/admin/users/${u.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isActive: !u.isActive }),
     });
-    if (res.ok) loadUsers();
+    if (res.ok) {
+      toast.success(
+        u.isActive ? `Đã khóa tài khoản ${u.email}` : `Đã mở khóa ${u.email}`
+      );
+      loadUsers();
+    } else {
+      toast.error("Không thể cập nhật trạng thái tài khoản.");
+    }
   }
 
   return (
@@ -64,19 +69,6 @@ export function UsersManagerClient() {
           Tài khoản Admin
         </h1>
       </div>
-
-      {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
-          <ShieldAlert className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {msg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
-          {msg}
-        </div>
-      )}
 
       <form
         onSubmit={handleCreate}

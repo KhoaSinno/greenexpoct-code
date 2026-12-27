@@ -124,6 +124,35 @@ export async function PUT(req: NextRequest, context: RouteContext) {
   return NextResponse.json({ ok: true, tour: updated });
 }
 
+export async function PATCH(req: NextRequest, context: RouteContext) {
+  const auth = await requirePermission(req, "tours:publish");
+  if (!auth.ok) return auth.response;
+
+  const { id } = await context.params;
+  const body = (await req.json().catch(() => null)) as { status?: string } | null;
+  if (body?.status !== "PUBLISHED" && body?.status !== "DRAFT") {
+    return NextResponse.json({ error: "Trạng thái không hợp lệ." }, { status: 400 });
+  }
+
+  const updated = await prisma.tourScene.update({
+    where: { id },
+    data: { status: body.status },
+    select: { id: true, slug: true, status: true },
+  });
+
+  await writeAuditLog({
+    req,
+    session: auth.session,
+    action: "TOGGLE_TOUR_STATUS",
+    entityType: "TourScene",
+    entityId: id,
+    detail: { slug: updated.slug, status: updated.status },
+  });
+  await syncPublicCache(["/", `/trai-nghiem-360/${updated.slug}`]);
+
+  return NextResponse.json({ ok: true, tour: updated });
+}
+
 export async function DELETE(req: NextRequest, context: RouteContext) {
   const auth = await requirePermission(req, "tours:delete");
   if (!auth.ok) return auth.response;

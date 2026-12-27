@@ -4,9 +4,10 @@ import "@fontsource/inter-tight/600.css";
 import "@fontsource/inter-tight/700.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "./globals.css";
+import { ToastProvider } from "@/components/ToastProvider";
 
 export const metadata: Metadata = {
-  title: "Admin Control Plane · CANTHO GREEN EXPO 2027",
+  title: "Quản trị · CANTHO GREEN EXPO 2027",
   robots: { index: false, follow: false },
 };
 
@@ -17,7 +18,9 @@ export default function AdminRootLayout({
 }) {
   return (
     <html lang="vi">
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }

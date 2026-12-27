@@ -15,9 +15,9 @@ import {
   KeyRound,
   Menu,
   X,
-  ShieldCheck,
 } from "lucide-react";
 import type { AdminRole } from "@greenexpo/contracts/rbac";
+import { useToast } from "./ToastProvider";
 
 interface AdminShellProps {
   user: {
@@ -30,11 +30,11 @@ interface AdminShellProps {
 export function AdminShell({ user, children }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const toast = useToast();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pwdOpen, setPwdOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [pwdStatus, setPwdStatus] = useState<{ ok?: string; err?: string }>({});
   const [savingPwd, setSavingPwd] = useState(false);
 
   const isSuperAdmin = user.role === "SUPER_ADMIN";
@@ -43,13 +43,17 @@ export function AdminShell({ user, children }: AdminShellProps) {
     { href: "/", label: "Tổng quan", icon: LayoutDashboard },
     { href: "/products", label: "Sản phẩm 3D / AR", icon: Box },
     { href: "/tours", label: "Tour 360°", icon: Compass },
-    { href: "/jobs", label: "Tiến trình Media", icon: Cpu },
   ];
 
   const systemNav = [
     { href: "/users", label: "Tài khoản Admin", icon: Users },
     { href: "/media", label: "Kho Media R2", icon: HardDrive },
     { href: "/audit", label: "Nhật ký Bảo mật", icon: FileClock },
+    { href: "/jobs", label: "Tiến trình", icon: Cpu },
+  ];
+
+  const adminSecondaryNav = [
+    { href: "/jobs", label: "Tiến trình", icon: Cpu },
   ];
 
   const isActive = (href: string) =>
@@ -63,7 +67,6 @@ export function AdminShell({ user, children }: AdminShellProps) {
 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
-    setPwdStatus({});
     setSavingPwd(true);
     try {
       const res = await fetch("/api/admin/auth/change-password", {
@@ -73,14 +76,15 @@ export function AdminShell({ user, children }: AdminShellProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setPwdStatus({ err: data.error || "Không thể đổi mật khẩu." });
+        toast.error(data.error || "Không thể đổi mật khẩu.");
       } else {
-        setPwdStatus({ ok: "Đã đổi mật khẩu thành công!" });
+        toast.success("Đã đổi mật khẩu thành công.");
         setCurrentPassword("");
         setNewPassword("");
+        setPwdOpen(false);
       }
     } catch {
-      setPwdStatus({ err: "Lỗi kết nối máy chủ." });
+      toast.error("Lỗi kết nối máy chủ.");
     } finally {
       setSavingPwd(false);
     }
@@ -88,10 +92,15 @@ export function AdminShell({ user, children }: AdminShellProps) {
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-[#002a15] text-[#e6efe1]">
-      <div>
-        <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#105000] text-[#ffcf82]">
-            <ShieldCheck className="h-5 w-5" />
+      <div className="flex flex-1 flex-col overflow-y-auto">
+        <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F7F4EA] p-1 shadow-xs">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo_ct.webp"
+              alt="CANTHO GREEN EXPO 2027"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div className="min-w-0">
             <p className="truncate text-[11px] font-bold uppercase tracking-wider text-[#ffcf82]">
@@ -103,42 +112,14 @@ export function AdminShell({ user, children }: AdminShellProps) {
           </div>
         </div>
 
-        <nav className="space-y-6 px-3 py-4">
-          <div>
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-white/45">
-              Nội dung Triển lãm
-            </p>
-            <ul className="space-y-1">
-              {contentNav.map((item) => {
-                const Icon = item.icon;
-                const active = isActive(item.href);
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={() => setDrawerOpen(false)}
-                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
-                        active
-                          ? "bg-[#105000] text-[#ffcf82] shadow-sm"
-                          : "text-white/80 hover:bg-white/10 hover:text-white"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          {isSuperAdmin && (
+        <nav className="flex flex-1 flex-col justify-between gap-6 px-3 py-4">
+          <div className="space-y-6">
             <div>
-              <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-[#ffcf82]/70">
-                Quản trị Hệ thống
+              <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-white/45">
+                Nội dung Triển lãm
               </p>
               <ul className="space-y-1">
-                {systemNav.map((item) => {
+                {contentNav.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item.href);
                   return (
@@ -153,6 +134,63 @@ export function AdminShell({ user, children }: AdminShellProps) {
                         }`}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
+                        <span>{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            {isSuperAdmin && (
+              <div>
+                <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-[#ffcf82]/70">
+                  Quản trị Hệ thống
+                </p>
+                <ul className="space-y-1">
+                  {systemNav.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.href);
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          onClick={() => setDrawerOpen(false)}
+                          className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+                            active
+                              ? "bg-[#105000] text-[#ffcf82] shadow-sm"
+                              : "text-white/80 hover:bg-white/10 hover:text-white"
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span>{item.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {!isSuperAdmin && (
+            <div className="border-t border-white/10 pt-3">
+              <ul className="space-y-1">
+                {adminSecondaryNav.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={() => setDrawerOpen(false)}
+                        className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition ${
+                          active
+                            ? "bg-[#105000] text-[#ffcf82]"
+                            : "text-white/55 hover:bg-white/10 hover:text-white/90"
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
                         <span>{item.label}</span>
                       </Link>
                     </li>
@@ -183,10 +221,7 @@ export function AdminShell({ user, children }: AdminShellProps) {
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => {
-              setPwdStatus({});
-              setPwdOpen(true);
-            }}
+            onClick={() => setPwdOpen(true)}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2.5 py-2 text-[11px] font-semibold text-white hover:bg-white/15 cursor-pointer"
           >
             <KeyRound className="h-3.5 w-3.5" />
@@ -246,9 +281,17 @@ export function AdminShell({ user, children }: AdminShellProps) {
             <Menu className="h-4 w-4" />
             <span>Menu</span>
           </button>
-          <span className="text-xs font-bold text-[#105000]">
-            CANTHO GREEN EXPO CMS
-          </span>
+          <div className="flex items-center gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo_ct.webp"
+              alt="Logo"
+              className="h-6 w-6 rounded-md object-contain"
+            />
+            <span className="text-xs font-bold text-[#105000]">
+              CANTHO GREEN EXPO
+            </span>
+          </div>
           <span className="rounded-full bg-[#105000] px-2 py-0.5 text-[10px] font-bold text-[#ffcf82]">
             {user.role}
           </span>
@@ -308,17 +351,6 @@ export function AdminShell({ user, children }: AdminShellProps) {
                   className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm outline-none focus:border-[#105000]"
                 />
               </div>
-
-              {pwdStatus.err && (
-                <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
-                  {pwdStatus.err}
-                </p>
-              )}
-              {pwdStatus.ok && (
-                <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
-                  {pwdStatus.ok}
-                </p>
-              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button

@@ -2,18 +2,18 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
+import { useToast } from "@/components/ToastProvider";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
     setLoading(true);
     try {
       const res = await fetch("/api/admin/auth/login", {
@@ -23,14 +23,15 @@ export default function AdminLoginPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Đăng nhập thất bại.");
+        toast.error(data.error || "Đăng nhập thất bại.");
         setLoading(false);
         return;
       }
+      toast.success("Đăng nhập thành công.");
       router.push("/");
       router.refresh();
     } catch {
-      setError("Không thể kết nối máy chủ quản trị.");
+      toast.error("Không thể kết nối máy chủ quản trị.");
       setLoading(false);
     }
   }
@@ -39,15 +40,20 @@ export default function AdminLoginPage() {
     <main className="flex min-h-[100dvh] items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl border border-[#eadfd1] bg-white p-7 shadow-lg">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#105000] text-[#ffcf82]">
-            <ShieldCheck className="h-6 w-6" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F7F4EA] p-1.5 border border-[#eadfd1]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo_ct.webp"
+              alt="CANTHO GREEN EXPO 2027"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#105000]">
               CANTHO GREEN EXPO 2027
             </p>
             <h1 className="text-lg font-bold text-[#1e2a1f]">
-              Admin Control Plane
+              Admin CMS Studio
             </h1>
           </div>
         </div>
@@ -80,16 +86,10 @@ export default function AdminLoginPage() {
             />
           </div>
 
-          {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
-              {error}
-            </div>
-          )}
-
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#105000] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#0a3a14] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#105000] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#0a3a14] disabled:opacity-60 cursor-pointer"
           >
             <Lock className="h-4 w-4" />
             <span>{loading ? "Đang xác thực..." : "Đăng nhập quản trị"}</span>

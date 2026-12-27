@@ -7,8 +7,6 @@ import {
   Trash2,
   QrCode,
   Volume2,
-  CheckCircle2,
-  AlertCircle,
   Lock,
   Unlock,
 } from "lucide-react";
@@ -17,6 +15,7 @@ import { DirectR2Uploader } from "./DirectR2Uploader";
 import { JobProgressBadge } from "./JobProgressBadge";
 import { QrExportModal } from "./QrExportModal";
 import { RichTextEditor } from "./RichTextEditor";
+import { useToast } from "./ToastProvider";
 import { resolvePreviewUrl, slugifyVietnamese } from "@/lib/cdn";
 
 export interface TourTranslationForm {
@@ -79,6 +78,7 @@ export function TourEditorForm({
   cdnBaseUrl: string;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const isEdit = Boolean(initial?.id);
 
   const [slug, setSlug] = useState(initial?.slug || "");
@@ -116,7 +116,6 @@ export function TourEditorForm({
   const [zipJobId, setZipJobId] = useState<string | null>(null);
   const [ttsJobId, setTtsJobId] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
-  const [feedback, setFeedback] = useState<{ ok?: string; err?: string }>({});
 
   const current = activeLocale === "vi" ? vi : en;
   const setCurrent = activeLocale === "vi" ? setVi : setEn;
@@ -125,7 +124,6 @@ export function TourEditorForm({
   const enReady = Boolean(en.title.trim());
 
   async function handleAutoTranslate() {
-    setFeedback({});
     setTranslating(true);
     try {
       const res = await fetch("/api/admin/translate", {
@@ -152,7 +150,7 @@ export function TourEditorForm({
       });
       const data = await res.json();
       if (!res.ok) {
-        setFeedback({ err: data.error || "Không thể dịch tự động." });
+        toast.error(data.error || "Không thể dịch tự động.");
         return;
       }
       const t = data.translated || {};
@@ -173,9 +171,9 @@ export function TourEditorForm({
         ttsScript: t.ttsScript ?? prev.ttsScript,
       }));
       setActiveLocale("en");
-      setFeedback({ ok: "Đã dịch tự động sang Tiếng Anh." });
+      toast.success("Đã dịch tự động sang Tiếng Anh.");
     } catch {
-      setFeedback({ err: "Lỗi kết nối khi dịch tự động." });
+      toast.error("Lỗi kết nối khi dịch tự động.");
     } finally {
       setTranslating(false);
     }
@@ -183,7 +181,7 @@ export function TourEditorForm({
 
   async function handleTriggerZipExtract(rawZipKey: string) {
     if (!initial?.id) {
-      setFeedback({ err: "Vui lòng bấm Lưu khu 360° trước khi tải gói .zip." });
+      toast.error("Vui lòng bấm Lưu khu 360° trước khi tải gói .zip.");
       return;
     }
     const res = await fetch("/api/admin/jobs", {
@@ -200,19 +198,20 @@ export function TourEditorForm({
     const data = await res.json();
     if (res.ok && data.job?.id) {
       setZipJobId(data.job.id);
+      toast.info("Đang giải nén gói Tour 360°...");
     } else {
-      setFeedback({ err: data.error || "Không thể giải nén gói Tour 360°." });
+      toast.error(data.error || "Không thể giải nén gói Tour 360°.");
     }
   }
 
   async function handleTriggerTts(locale: "vi" | "en") {
     if (!initial?.id) {
-      setFeedback({ err: "Vui lòng bấm Lưu khu 360° trước khi tạo âm thanh." });
+      toast.error("Vui lòng bấm Lưu khu 360° trước khi tạo âm thanh.");
       return;
     }
     const script = (locale === "vi" ? vi.ttsScript : en.ttsScript).trim();
     if (!script) {
-      setFeedback({ err: "Kịch bản thuyết minh đang trống." });
+      toast.error("Kịch bản thuyết minh đang trống.");
       return;
     }
     const res = await fetch("/api/admin/jobs", {
@@ -229,14 +228,14 @@ export function TourEditorForm({
     const data = await res.json();
     if (res.ok && data.job?.id) {
       setTtsJobId(data.job.id);
+      toast.info("Đang tạo âm thanh thuyết minh...");
     } else {
-      setFeedback({ err: data.error || "Không thể tạo âm thanh thuyết minh." });
+      toast.error(data.error || "Không thể tạo âm thanh thuyết minh.");
     }
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setFeedback({});
     setSaving(true);
 
     const finalSlug =
@@ -265,17 +264,17 @@ export function TourEditorForm({
       });
       const data = await res.json();
       if (!res.ok) {
-        setFeedback({ err: data.error || "Không thể lưu Tour 360°." });
+        toast.error(data.error || "Không thể lưu Tour 360°.");
         return;
       }
-      setFeedback({ ok: "Đã lưu Tour 360°." });
+      toast.success("Đã lưu Tour 360°.");
       if (!isEdit && data.tour?.id) {
         router.push(`/tours/${data.tour.id}`);
       } else {
         router.refresh();
       }
     } catch {
-      setFeedback({ err: "Lỗi kết nối máy chủ." });
+      toast.error("Lỗi kết nối máy chủ.");
     } finally {
       setSaving(false);
     }
@@ -288,8 +287,11 @@ export function TourEditorForm({
       method: "DELETE",
     });
     if (res.ok) {
+      toast.success("Đã xóa khu vực 360°.");
       router.push("/tours");
       router.refresh();
+    } else {
+      toast.error("Không thể xóa khu vực 360°.");
     }
   }
 
@@ -336,19 +338,6 @@ export function TourEditorForm({
           </button>
         </div>
       </div>
-
-      {feedback.err && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{feedback.err}</span>
-        </div>
-      )}
-      {feedback.ok && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{feedback.ok}</span>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-7">

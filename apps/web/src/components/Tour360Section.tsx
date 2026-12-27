@@ -52,7 +52,7 @@ export function Tour360Section({
       {/* Subtle full-bleed background image + soft sage overlay matching GreenVN .bandbg */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/images/tour-cantho-360.jpg"
+        src="/tour-cantho-360.webp"
         alt=""
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover opacity-35 pointer-events-none"

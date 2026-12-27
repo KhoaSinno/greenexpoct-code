@@ -9,8 +9,6 @@ import {
   X,
   Volume2,
   QrCode,
-  CheckCircle2,
-  AlertCircle,
   Lock,
   Unlock,
 } from "lucide-react";
@@ -20,6 +18,7 @@ import { GlbLivePreview } from "./GlbLivePreview";
 import { JobProgressBadge } from "./JobProgressBadge";
 import { QrExportModal } from "./QrExportModal";
 import { RichTextEditor } from "./RichTextEditor";
+import { useToast } from "./ToastProvider";
 import { resolvePreviewUrl, slugifyVietnamese } from "@/lib/cdn";
 
 export interface ProductTranslationForm {
@@ -81,6 +80,7 @@ export function ProductEditorForm({
   cdnBaseUrl: string;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const isEdit = Boolean(initial?.id);
 
   const [slug, setSlug] = useState(initial?.slug || "");
@@ -121,7 +121,6 @@ export function ProductEditorForm({
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [ttsJobId, setTtsJobId] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
-  const [feedback, setFeedback] = useState<{ ok?: string; err?: string }>({});
 
   const current = activeLocale === "vi" ? vi : en;
   const setCurrent = activeLocale === "vi" ? setVi : setEn;
@@ -130,7 +129,6 @@ export function ProductEditorForm({
   const enReady = Boolean(en.name.trim() && en.summary.trim() && en.story.trim());
 
   async function handleAutoTranslate() {
-    setFeedback({});
     setTranslating(true);
     try {
       const res = await fetch("/api/admin/translate", {
@@ -157,7 +155,7 @@ export function ProductEditorForm({
       });
       const data = await res.json();
       if (!res.ok) {
-        setFeedback({ err: data.error || "Không thể dịch tự động." });
+        toast.error(data.error || "Không thể dịch tự động.");
         return;
       }
       const t = data.translated || {};
@@ -178,9 +176,9 @@ export function ProductEditorForm({
         ttsScript: t.ttsScript ?? prev.ttsScript,
       }));
       setActiveLocale("en");
-      setFeedback({ ok: "Đã dịch tự động sang Tiếng Anh." });
+      toast.success("Đã dịch tự động sang Tiếng Anh.");
     } catch {
-      setFeedback({ err: "Lỗi kết nối khi dịch tự động." });
+      toast.error("Lỗi kết nối khi dịch tự động.");
     } finally {
       setTranslating(false);
     }
@@ -188,7 +186,7 @@ export function ProductEditorForm({
 
   async function handleTriggerConvert3D(rawKey: string) {
     if (!initial?.id) {
-      setFeedback({ err: "Vui lòng bấm Lưu sản phẩm trước khi chuyển đổi 3D." });
+      toast.error("Vui lòng bấm Lưu sản phẩm trước khi chuyển đổi 3D.");
       return;
     }
     const res = await fetch("/api/admin/jobs", {
@@ -205,19 +203,20 @@ export function ProductEditorForm({
     const data = await res.json();
     if (res.ok && data.job?.id) {
       setActiveJobId(data.job.id);
+      toast.info("Đang chuyển đổi mô hình 3D...");
     } else {
-      setFeedback({ err: data.error || "Không thể tạo tiến trình chuyển đổi 3D." });
+      toast.error(data.error || "Không thể tạo tiến trình chuyển đổi 3D.");
     }
   }
 
   async function handleTriggerRenderTts(locale: "vi" | "en") {
     if (!initial?.id) {
-      setFeedback({ err: "Vui lòng bấm Lưu sản phẩm trước khi tạo âm thanh." });
+      toast.error("Vui lòng bấm Lưu sản phẩm trước khi tạo âm thanh.");
       return;
     }
     const script = (locale === "vi" ? vi.ttsScript : en.ttsScript).trim();
     if (!script) {
-      setFeedback({ err: "Kịch bản thuyết minh đang trống." });
+      toast.error("Kịch bản thuyết minh đang trống.");
       return;
     }
     const res = await fetch("/api/admin/jobs", {
@@ -234,14 +233,14 @@ export function ProductEditorForm({
     const data = await res.json();
     if (res.ok && data.job?.id) {
       setTtsJobId(data.job.id);
+      toast.info("Đang tạo âm thanh thuyết minh...");
     } else {
-      setFeedback({ err: data.error || "Không thể tạo âm thanh thuyết minh." });
+      toast.error(data.error || "Không thể tạo âm thanh thuyết minh.");
     }
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setFeedback({});
     setSaving(true);
 
     const finalSlug = slug.trim() || slugifyVietnamese(vi.name) || `sp-${Date.now()}`;
@@ -279,17 +278,17 @@ export function ProductEditorForm({
       });
       const data = await res.json();
       if (!res.ok) {
-        setFeedback({ err: data.error || "Không thể lưu sản phẩm." });
+        toast.error(data.error || "Không thể lưu sản phẩm.");
         return;
       }
-      setFeedback({ ok: "Đã lưu sản phẩm." });
+      toast.success("Đã lưu sản phẩm.");
       if (!isEdit && data.product?.id) {
         router.push(`/products/${data.product.id}`);
       } else {
         router.refresh();
       }
     } catch {
-      setFeedback({ err: "Lỗi kết nối máy chủ." });
+      toast.error("Lỗi kết nối máy chủ.");
     } finally {
       setSaving(false);
     }
@@ -302,8 +301,11 @@ export function ProductEditorForm({
       method: "DELETE",
     });
     if (res.ok) {
+      toast.success("Đã xóa sản phẩm.");
       router.push("/products");
       router.refresh();
+    } else {
+      toast.error("Không thể xóa sản phẩm.");
     }
   }
 
@@ -344,19 +346,6 @@ export function ProductEditorForm({
           </button>
         </div>
       </div>
-
-      {feedback.err && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{feedback.err}</span>
-        </div>
-      )}
-      {feedback.ok && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{feedback.ok}</span>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* LEFT: Bilingual Content (7 cols) */}

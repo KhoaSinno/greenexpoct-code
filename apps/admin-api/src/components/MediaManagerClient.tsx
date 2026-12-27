@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Trash2, HardDrive } from "lucide-react";
+import { useToast } from "./ToastProvider";
 
 interface MediaRow {
   id: string;
@@ -18,6 +19,7 @@ function formatMB(bytes: number): string {
 }
 
 export function MediaManagerClient() {
+  const toast = useToast();
   const [assets, setAssets] = useState<MediaRow[]>([]);
   const [summary, setSummary] = useState({
     activeCount: 0,
@@ -26,7 +28,6 @@ export function MediaManagerClient() {
     orphanBytes: 0,
   });
   const [cleaning, setCleaning] = useState(false);
-  const [msg, setMsg] = useState("");
 
   async function load() {
     const res = await fetch("/api/admin/media");
@@ -50,16 +51,19 @@ export function MediaManagerClient() {
       return;
     }
     setCleaning(true);
-    setMsg("");
     try {
       const res = await fetch("/api/admin/media/cleanup", { method: "POST" });
       const data = await res.json();
       if (data.ok) {
-        setMsg(
-          `Đã dọn sạch ${data.deletedObjects} file/thư mục rác, giải phóng ${formatMB(data.freedBytes)}.`
+        toast.success(
+          `Đã dọn sạch ${data.deletedObjects} file rác, giải phóng ${formatMB(data.freedBytes)}.`
         );
         load();
+      } else {
+        toast.error(data.error || "Không thể dọn file rác.");
       }
+    } catch {
+      toast.error("Lỗi kết nối máy chủ.");
     } finally {
       setCleaning(false);
     }
@@ -86,12 +90,6 @@ export function MediaManagerClient() {
           <span>{cleaning ? "Đang dọn R2..." : "Dọn toàn bộ file rác (ORPHAN)"}</span>
         </button>
       </div>
-
-      {msg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
-          {msg}
-        </div>
-      )}
 
       <div className="overflow-x-auto rounded-2xl border border-[#eadfd1] bg-white">
         <table className="w-full text-left text-xs">
