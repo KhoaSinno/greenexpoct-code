@@ -101,7 +101,7 @@ export function HeroBanner({ locale = "vi" }: { locale?: Locale }) {
 
             {/* Bottom-right floating warm QR card (.qrcard) */}
             <div className="hidden lg:block shrink-0">
-              <QrCodeCard compact label={copy.qrLabel} />
+              <QrCodeCard compact label={copy.qrLabel} locale={locale} />
             </div>
           </div>
         </div>

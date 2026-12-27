@@ -12,30 +12,47 @@ import {
   Package,
   ShieldCheck,
   Smartphone,
+  Share2,
   ZoomIn,
   X,
 } from "lucide-react";
-import { PRODUCTS, type ProductItem } from "@/data/products";
+import type { ProductItem } from "@/data/products";
+import type { Locale } from "@greenexpo/contracts/locale";
+import { getUiCopy } from "@/lib/ui-copy";
 import { EdgeTtsPlayer } from "./EdgeTtsPlayer";
 import { ModelViewerModal } from "./ModelViewerModal";
 import { QrCodeCard } from "./QrCodeCard";
 
 interface ProductDetailViewProps {
   product: ProductItem;
+  relatedProducts?: ProductItem[];
+  locale?: Locale;
 }
 
-export function ProductDetailView({ product }: ProductDetailViewProps) {
+export function ProductDetailView({
+  product,
+  relatedProducts = [],
+  locale = "vi",
+}: ProductDetailViewProps) {
+  const copy = getUiCopy(locale).productDetail;
   const [viewerModal, setViewerModal] = useState<{
     open: boolean;
     mode: "3d" | "ar";
   }>({ open: false, mode: "3d" });
   const [saved, setSaved] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
-  const relatedProducts = PRODUCTS.filter((p) => p.slug !== product.slug).slice(
-    0,
-    3
-  );
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    if (navigator.share) {
+      await navigator.share({ title: product.name, url: shareUrl }).catch(() => {});
+      return;
+    }
+    await navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   return (
     <main className="gv-wrap py-7 md:py-10 flex-1">
@@ -46,7 +63,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           className="gv-btn-ghost !py-2 !px-4 text-sm"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Quay lại</span>
+          <span>{copy.back}</span>
         </Link>
 
         <nav
@@ -54,17 +71,17 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           style={{ color: "var(--green)" }}
         >
           <Link href="/#san-pham-3d" className="hover:underline">
-            Sản phẩm 3D Cần Thơ
+            {copy.breadcrumbRoot}
           </Link>
           <span style={{ color: "var(--muted)" }}>/</span>
           <span>{product.categoryLabel}</span>
         </nav>
       </div>
 
-      {/* 3-Column Layout (.pd2 + Right QR Sidebar) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* 3-Column Layout + Foldable Hinge-Aware Split */}
+      <div className="gv-fold-split grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN (Media Stage + 3D/AR Action Card) */}
-        <div className="lg:col-span-4 space-y-4">
+        <div className="gv-fold-left md:col-span-5 lg:col-span-4 md:sticky md:top-[80px] space-y-4">
           {/* .pstage with blurred ambient backdrop */}
           <div
             className="relative aspect-[4/3] w-full overflow-hidden rounded-[22px] border"
@@ -129,7 +146,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 className="gv-btn-pri text-sm !py-3"
               >
                 <Box className="h-4 w-4" />
-                <span>Xem 3D</span>
+                <span>{copy.view3d}</span>
               </button>
               <button
                 type="button"
@@ -137,7 +154,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 className="gv-btn-soft text-sm !py-3"
               >
                 <Smartphone className="h-4 w-4" />
-                <span>Xem AR</span>
+                <span>{locale === "en" ? "View AR" : "Xem AR"}</span>
               </button>
             </div>
 
@@ -149,19 +166,19 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               }}
             >
               <div className="flex justify-between gap-2">
-                <span>Kích thước sản phẩm:</span>
+                <span>{copy.dimensionsLabel}:</span>
                 <strong className="text-right" style={{ color: "var(--ink)" }}>
                   {product.glbInfo.dimensions}
                 </strong>
               </div>
               <div className="flex justify-between gap-2">
-                <span>Xuất xứ:</span>
+                <span>{copy.originLabel}:</span>
                 <strong className="text-right" style={{ color: "var(--ink)" }}>
                   {product.origin}
                 </strong>
               </div>
               <div className="flex justify-between gap-2">
-                <span>Thiết bị hỗ trợ:</span>
+                <span>{copy.devicesLabel}:</span>
                 <strong className="text-right" style={{ color: "var(--ink)" }}>
                   {product.glbInfo.format}
                 </strong>
@@ -171,7 +188,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         </div>
 
         {/* CENTER COLUMN (Info, Edge TTS, Story, Traceability) */}
-        <div className="lg:col-span-5 space-y-5">
+        <div className="gv-fold-right md:col-span-7 lg:col-span-5 space-y-5">
           {/* Category Pill */}
           <div className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold"
             style={{
@@ -224,11 +241,12 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             {product.summary}
           </p>
 
-          {/* Edge TTS Audio Narration Box */}
+          {/* Audio Narration Box */}
           <EdgeTtsPlayer
             text={product.ttsScript}
             productName={product.name}
             cachedAudioUrl={product.ttsAudioUrl}
+            locale={locale}
           />
 
           {/* Secondary Action Buttons */}
@@ -239,15 +257,23 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               className="gv-btn-pri text-sm !py-2.5"
             >
               <Bookmark className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
-              <span>{saved ? "Đã lưu sản phẩm" : "Lưu sản phẩm"}</span>
+              <span>
+                {saved
+                  ? locale === "en"
+                    ? "Saved"
+                    : "Đã lưu sản phẩm"
+                  : locale === "en"
+                    ? "Save Exhibit"
+                    : "Lưu sản phẩm"}
+              </span>
             </button>
             <button
               type="button"
-              onClick={() => setViewerModal({ open: true, mode: "3d" })}
+              onClick={handleShare}
               className="gv-btn-ghost text-sm !py-2.5"
             >
-              <Box className="h-4 w-4" />
-              <span>Xoay mô hình 3D</span>
+              <Share2 className="h-4 w-4" />
+              <span>{copied ? copy.copied : copy.share}</span>
             </button>
           </div>
 
@@ -259,7 +285,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               borderColor: "var(--line)",
             }}
           >
-            <span className="gv-ey">Câu chuyện sản phẩm</span>
+            <span className="gv-ey">{copy.storyTitle}</span>
             <p
               className="gv-dropcap text-[15.5px] leading-[1.7]"
               style={{ color: "var(--ink)" }}
@@ -280,7 +306,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               className="text-base font-extrabold uppercase tracking-wide"
               style={{ color: "var(--green)" }}
             >
-              Thông tin đơn vị &amp; Chứng nhận
+              {copy.producerLabel} &amp; {copy.certLabel}
             </h2>
             <div className="space-y-2.5 text-sm">
               <div className="flex items-start gap-2.5">
@@ -290,7 +316,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 />
                 <div>
                   <div className="text-xs" style={{ color: "var(--muted)" }}>
-                    Đơn vị sản xuất / trưng bày
+                    {copy.producerLabel}
                   </div>
                   <div className="font-bold">{product.producer}</div>
                 </div>
@@ -302,27 +328,29 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 />
                 <div>
                   <div className="text-xs" style={{ color: "var(--muted)" }}>
-                    Tiêu chuẩn &amp; Chứng nhận
+                    {copy.certLabel}
                   </div>
                   <div className="font-bold">{product.certification}</div>
                 </div>
               </div>
-              <div className="flex items-start gap-2.5">
-                <Package
-                  className="h-4 w-4 mt-0.5 shrink-0"
-                  style={{ color: "var(--green)" }}
-                />
-                <div>
-                  <div className="text-xs" style={{ color: "var(--muted)" }}>
-                    Số lượng đặt hàng tối thiểu
+              {product.moq && (
+                <div className="flex items-start gap-2.5">
+                  <Package
+                    className="h-4 w-4 mt-0.5 shrink-0"
+                    style={{ color: "var(--green)" }}
+                  />
+                  <div>
+                    <div className="text-xs" style={{ color: "var(--muted)" }}>
+                      {locale === "en" ? "Exhibition Order" : "Quy cách cung ứng"}
+                    </div>
+                    <div className="font-bold">{product.moq}</div>
                   </div>
-                  <div className="font-bold">{product.moq}</div>
                 </div>
-              </div>
+              )}
             </div>
           </section>
 
-          {/* Traceability 4-step timeline */}
+          {/* Traceability timeline */}
           <section
             className="rounded-[20px] border p-5 space-y-3.5"
             style={{
@@ -335,7 +363,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 className="text-base font-extrabold uppercase tracking-wide"
                 style={{ color: "var(--green)" }}
               >
-                Truy xuất nguồn gốc
+                {copy.traceabilityTitle}
               </h2>
               <span
                 className="rounded-md px-2 py-0.5 font-mono-code text-xs font-bold"
@@ -373,21 +401,21 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         </div>
 
         {/* FAR-RIGHT COLUMN: Sticky QR Card */}
-        <aside className="lg:col-span-3 lg:sticky lg:top-[80px] space-y-4">
-          <QrCodeCard label="Mở trên điện thoại" />
+        <aside className="md:col-span-12 lg:col-span-3 lg:sticky lg:top-[80px] space-y-4">
+          <QrCodeCard label={copy.qrLabel} locale={locale} />
         </aside>
       </div>
 
       {/* Related 3D Products */}
       <section className="mt-14 pt-8 border-t" style={{ borderColor: "var(--line)" }}>
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="gv-h2 !text-xl">Sản phẩm 3D Cần Thơ khác</h2>
+          <h2 className="gv-h2 !text-xl">{copy.relatedTitle}</h2>
           <Link
             href="/#san-pham-3d"
             className="text-sm font-bold hover:underline"
             style={{ color: "var(--green)" }}
           >
-            Xem tất cả →
+            {locale === "en" ? "View all →" : "Xem tất cả →"}
           </Link>
         </div>
 
@@ -417,7 +445,9 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   {rel.name}
                 </h3>
                 <span className="text-xs" style={{ color: "var(--muted)" }}>
-                  Xem 3D · AR · Nghe thuyết minh
+                  {locale === "en"
+                    ? "3D · AR · Audio Guide"
+                    : "Xem 3D · AR · Nghe thuyết minh"}
                 </span>
               </div>
             </Link>
@@ -431,6 +461,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         mode={viewerModal.mode}
         open={viewerModal.open}
         onClose={() => setViewerModal((s) => ({ ...s, open: false }))}
+        locale={locale}
       />
 
       {/* Image Lightbox */}

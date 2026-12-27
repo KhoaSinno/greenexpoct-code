@@ -23,7 +23,7 @@ export default async function HomePage() {
         <Tour360Section scenes={scenes} locale={locale} />
         <ProductsSection products={products} locale={locale} />
       </main>
-      <Footer />
+      <Footer locale={locale} />
     </div>
   );
 }

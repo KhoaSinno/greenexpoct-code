@@ -32,6 +32,12 @@ export async function generateMetadata({
   return {
     title: `${scene.title} — Tour 360° | CANTHO GREEN EXPO 2027`,
     description: scene.description,
+    openGraph: {
+      title: `${scene.title} — CANTHO GREEN EXPO 2027`,
+      description: scene.description,
+      locale: locale === "en" ? "en_US" : "vi_VN",
+      images: scene.thumbnail ? [{ url: scene.thumbnail }] : undefined,
+    },
   };
 }
 
@@ -55,8 +61,9 @@ export default async function Tour360DetailPage({ params }: PageProps) {
         scene={scene}
         allScenes={allScenes}
         allProducts={allProducts}
+        locale={locale}
       />
-      <Footer />
+      <Footer locale={locale} />
     </div>
   );
 }

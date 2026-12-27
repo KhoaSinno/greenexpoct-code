@@ -109,7 +109,7 @@ export function ProductsSection({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm sản phẩm 3D Cần Thơ theo tên, địa phương, danh mục..."
+            placeholder={copy.searchPlaceholder}
             className="w-full rounded-[14px] border py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[var(--green)]"
             style={{
               background: "var(--bg)",
@@ -120,7 +120,7 @@ export function ProductsSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {PRODUCT_CATEGORIES.map((cat) => {
+          {copy.categories.map((cat) => {
             const active = selectedCategory === cat.id;
             return (
               <button
@@ -142,7 +142,7 @@ export function ProductsSection({
                       }
                 }
               >
-                {cat.dotColor && (
+                {"dotColor" in cat && cat.dotColor && (
                   <span
                     className="h-2 w-2 rounded-full"
                     style={{
@@ -167,10 +167,10 @@ export function ProductsSection({
             color: "var(--muted)",
           }}
         >
-          Không tìm thấy sản phẩm phù hợp với từ khóa &ldquo;{query}&rdquo;.
+          {copy.empty(query)}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="gv-adaptive-container grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {filteredProducts.map((product) => {
             const saved = savedSlugs.includes(product.slug);
             return (
@@ -268,7 +268,7 @@ export function ProductsSection({
                       }}
                     >
                       <Volume2 className="h-3 w-3" />
-                      Thuyết minh
+                      {copy.audioBadge}
                     </span>
                   </div>
 
@@ -283,13 +283,13 @@ export function ProductsSection({
                       className="gv-btn-soft flex-1 !py-1.5 !px-3 text-xs"
                     >
                       <Box className="h-3.5 w-3.5" />
-                      <span>Xem 3D</span>
+                      <span>{copy.view3d}</span>
                     </button>
                     <Link
                       href={`/san-pham/${product.slug}`}
                       className="gv-btn-pri flex-1 !py-1.5 !px-3 text-xs"
                     >
-                      <span>Chi tiết</span>
+                      <span>{copy.viewDetail}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
@@ -307,6 +307,7 @@ export function ProductsSection({
           mode={quick3dProduct.mode}
           open={Boolean(quick3dProduct)}
           onClose={() => setQuick3dProduct(null)}
+          locale={locale}
         />
       )}
     </section>

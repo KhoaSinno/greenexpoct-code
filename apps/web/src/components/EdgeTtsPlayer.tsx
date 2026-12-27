@@ -2,26 +2,42 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
+import type { Locale } from "@greenexpo/contracts/locale";
+import { getUiCopy } from "@/lib/ui-copy";
 
 interface EdgeTtsPlayerProps {
   text: string;
   productName: string;
   cachedAudioUrl?: string | null;
+  locale?: Locale;
 }
 
-type VoiceId = "vi-VN-HoaiMyNeural" | "vi-VN-NamMinhNeural";
+type VoiceId =
+  | "vi-VN-HoaiMyNeural"
+  | "vi-VN-NamMinhNeural"
+  | "en-US-AriaNeural";
 
-const VOICES: { id: VoiceId; label: string }[] = [
+const VI_VOICES: { id: VoiceId; label: string }[] = [
   { id: "vi-VN-HoaiMyNeural", label: "Hoài My (Nữ)" },
   { id: "vi-VN-NamMinhNeural", label: "Nam Minh (Nam)" },
+];
+
+const EN_VOICES: { id: VoiceId; label: string }[] = [
+  { id: "en-US-AriaNeural", label: "English (Aria)" },
 ];
 
 export function EdgeTtsPlayer({
   text,
   productName,
   cachedAudioUrl,
+  locale = "vi",
 }: EdgeTtsPlayerProps) {
-  const [voice, setVoice] = useState<VoiceId>("vi-VN-HoaiMyNeural");
+  const copy = getUiCopy(locale).tts;
+  const defaultVoice: VoiceId =
+    locale === "en" ? "en-US-AriaNeural" : "vi-VN-HoaiMyNeural";
+  const availableVoices = locale === "en" ? EN_VOICES : VI_VOICES;
+
+  const [voice, setVoice] = useState<VoiceId>(defaultVoice);
   const [status, setStatus] = useState<"idle" | "loading" | "playing" | "paused">("idle");
   const [engineUsed, setEngineUsed] = useState<"edge" | "browser">("edge");
   const [errorMsg, setErrorMsg] = useState<string>("");
@@ -29,7 +45,20 @@ export function EdgeTtsPlayer({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const cacheRef = useRef<Record<string, string>>({});
 
-  // Cleanup on unmount or product change
+  // Sync voice and stop playback cleanly whenever locale or text changes
+  useEffect(() => {
+    setVoice(defaultVoice);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setStatus("idle");
+  }, [defaultVoice, text]);
+
+  // Cleanup on unmount
   useEffect(() => {
     const cache = cacheRef.current;
     return () => {
@@ -42,7 +71,7 @@ export function EdgeTtsPlayer({
       }
       Object.values(cache).forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [text]);
+  }, []);
 
   const stopAll = () => {
     if (audioRef.current) {
@@ -57,29 +86,32 @@ export function EdgeTtsPlayer({
 
   const fallbackBrowserTts = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setErrorMsg("Trình duyệt không hỗ trợ phát giọng nói.");
+      setErrorMsg(copy.unsupported);
       setStatus("idle");
       return;
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "vi-VN";
+    utterance.lang = locale === "en" ? "en-US" : "vi-VN";
     utterance.rate = 0.98;
 
-    // Match requested HoaiMy (Female) vs NamMinh (Male) in browser voices if available
     const voices = window.speechSynthesis.getVoices();
-    const viVoices = voices.filter((v) =>
-      v.lang.toLowerCase().startsWith("vi")
+    const langPrefix = locale === "en" ? "en" : "vi";
+    const matching = voices.filter((v) =>
+      v.lang.toLowerCase().startsWith(langPrefix)
     );
-    const wantFemale = voice === "vi-VN-HoaiMyNeural";
-    const preferred =
-      viVoices.find((v) =>
-        wantFemale
-          ? /hoaimy|female|linh|lan|mai/i.test(v.name)
-          : /namminh|male|an\b/i.test(v.name)
-      ) || viVoices[0];
-    if (preferred) {
-      utterance.voice = preferred;
+    if (matching.length > 0) {
+      const wantFemale =
+        voice === "vi-VN-HoaiMyNeural" || voice === "en-US-AriaNeural";
+      const preferred =
+        matching.find((v) =>
+          wantFemale
+            ? /hoaimy|aria|samantha|female|linh|lan|mai|google us english/i.test(
+                v.name
+              )
+            : /namminh|male|an\b/i.test(v.name)
+        ) || matching[0];
+      if (preferred) utterance.voice = preferred;
     }
 
     utterance.onend = () => setStatus("idle");
@@ -114,11 +146,9 @@ export function EdgeTtsPlayer({
       return;
     }
 
-    // 1. If a pre-generated / uploaded MP3 is cached for default voice, play directly from CDN/Storage
-    if (cachedAudioUrl && voice === "vi-VN-HoaiMyNeural") {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
+    // Priority 1: Pre-rendered static MP3 on Cloudflare R2 CDN (works for both VI & EN default voices)
+    if (cachedAudioUrl && voice === defaultVoice) {
+      if (audioRef.current) audioRef.current.pause();
       const audio = new Audio(cachedAudioUrl);
       audioRef.current = audio;
       audio.onended = () => setStatus("idle");
@@ -133,7 +163,7 @@ export function EdgeTtsPlayer({
       }
     }
 
-    // 2. Start fresh playback via Edge TTS API
+    // Priority 2: Runtime TTS API (Redis rate-limited)
     const cacheKey = `${voice}::${text}`;
     let audioUrl = cacheRef.current[cacheKey];
 
@@ -146,23 +176,17 @@ export function EdgeTtsPlayer({
           body: JSON.stringify({ text, voice }),
         });
 
-        if (!res.ok) {
-          throw new Error("Edge TTS API unavailable");
-        }
-
+        if (!res.ok) throw new Error("TTS API unavailable");
         const blob = await res.blob();
         audioUrl = URL.createObjectURL(blob);
         cacheRef.current[cacheKey] = audioUrl;
       } catch {
-        // Fallback smoothly to browser SpeechSynthesis
         fallbackBrowserTts();
         return;
       }
     }
 
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
+    if (audioRef.current) audioRef.current.pause();
 
     const audio = new Audio(audioUrl);
     audioRef.current = audio;
@@ -200,11 +224,7 @@ export function EdgeTtsPlayer({
             disabled={status === "loading"}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full shadow-sm transition-transform hover:scale-105 cursor-pointer disabled:opacity-70"
             style={{ background: "var(--green)", color: "var(--on-green)" }}
-            aria-label={
-              status === "playing"
-                ? `Tạm dừng thuyết minh ${productName}`
-                : `Nghe giới thiệu ${productName}`
-            }
+            aria-label={`${copy.heading} ${productName}`}
           >
             {status === "loading" ? (
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -222,7 +242,7 @@ export function EdgeTtsPlayer({
                 className="text-sm font-extrabold truncate"
                 style={{ color: "var(--green-ink)" }}
               >
-                Nghe giới thiệu sản phẩm
+                {copy.heading}
               </span>
               {status === "playing" && (
                 <span className="inline-flex items-end gap-0.5 h-3.5 ml-1">
@@ -243,23 +263,22 @@ export function EdgeTtsPlayer({
             </div>
             <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
               {status === "loading"
-                ? "Đang chuẩn bị giọng đọc tiếng Việt..."
+                ? copy.loading
                 : status === "playing"
-                  ? "Đang phát thuyết minh tiếng Việt"
+                  ? copy.playing
                   : status === "paused"
-                    ? "Đã tạm dừng — bấm Phát để nghe tiếp"
-                    : "Bấm nút Phát để nghe thuyết minh giới thiệu sản phẩm"}
+                    ? copy.paused
+                    : copy.idle}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5">
-          {/* Voice selector pills */}
           <div
             className="inline-flex rounded-full p-0.5 border"
             style={{ background: "var(--surface)", borderColor: "var(--line)" }}
           >
-            {VOICES.map((v) => {
+            {availableVoices.map((v) => {
               const active = voice === v.id;
               return (
                 <button
@@ -283,7 +302,7 @@ export function EdgeTtsPlayer({
             <button
               type="button"
               onClick={stopAll}
-              title="Dừng phát"
+              title={copy.stop}
               className="flex h-8 w-8 items-center justify-center rounded-full border cursor-pointer"
               style={{
                 background: "var(--surface)",

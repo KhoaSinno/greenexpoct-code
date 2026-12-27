@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { Calendar, Clock, MapPin, Compass, Box } from "lucide-react";
 import { SITE_CONFIG } from "@/data/site";
+import type { Locale } from "@greenexpo/contracts/locale";
+import { getUiCopy } from "@/lib/ui-copy";
 import { QrCodeCard } from "./QrCodeCard";
 
-export function Footer() {
+export function Footer({ locale = "vi" }: { locale?: Locale }) {
+  const copy = getUiCopy(locale).footer;
+
   return (
     <footer
       className="mt-auto text-[#E6EFE1]"
@@ -28,12 +32,9 @@ export function Footer() {
               </span>
             </div>
             <p className="font-cond text-xs font-bold uppercase tracking-widest text-[#C6EA8F]">
-              TRIỂN LÃM SỐ 3D · AR · TOUR 360° CẦN THƠ
+              {copy.tagline}
             </p>
-            <p className="text-sm leading-relaxed text-[#D9E2DB]">
-              Không gian trải nghiệm số kết nối di sản sông nước, thủ công mỹ nghệ
-              và nông sản xanh của Thành phố Cần Thơ tới khách tham quan toàn cầu.
-            </p>
+            <p className="text-sm leading-relaxed text-[#D9E2DB]">{copy.desc}</p>
             <p className="font-mono-code text-xs text-[#FFCF82]">
               {SITE_CONFIG.hashtag}
             </p>
@@ -45,20 +46,20 @@ export function Footer() {
               className="mb-3.5 text-sm font-extrabold uppercase tracking-wider"
               style={{ color: "var(--cta)" }}
             >
-              Thông tin tham quan
+              {copy.visitTitle}
             </h4>
             <ul className="space-y-2.5 text-sm text-[#D9E2DB]">
               <li className="flex items-start gap-2.5">
                 <Calendar className="h-4 w-4 mt-0.5 shrink-0 text-[#FFCF82]" />
-                <span>{SITE_CONFIG.eventDates}</span>
+                <span>{copy.eventDates}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-[#FFCF82]" />
-                <span>{SITE_CONFIG.venue}</span>
+                <span>{copy.venue}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Clock className="h-4 w-4 mt-0.5 shrink-0 text-[#FFCF82]" />
-                <span>{SITE_CONFIG.hours}</span>
+                <span>{copy.hours}</span>
               </li>
             </ul>
           </div>
@@ -69,12 +70,15 @@ export function Footer() {
               className="mb-3.5 text-sm font-extrabold uppercase tracking-wider"
               style={{ color: "var(--cta)" }}
             >
-              Khám phá nhanh
+              {copy.exploreTitle}
             </h4>
             <ul className="space-y-2 text-sm text-[#D9E2DB]">
               <li>
-                <Link href="/#home" className="hover:text-[#FFCF82] transition-colors">
-                  Trang chủ CANTHO GREEN EXPO
+                <Link
+                  href="/#home"
+                  className="hover:text-[#FFCF82] transition-colors"
+                >
+                  {copy.homeLink}
                 </Link>
               </li>
               <li>
@@ -83,7 +87,7 @@ export function Footer() {
                   className="inline-flex items-center gap-1.5 hover:text-[#FFCF82] transition-colors"
                 >
                   <Compass className="h-3.5 w-3.5" />
-                  <span>Trải nghiệm Cần Thơ qua Tour 360°</span>
+                  <span>{copy.tourLink}</span>
                 </Link>
               </li>
               <li>
@@ -92,29 +96,21 @@ export function Footer() {
                   className="inline-flex items-center gap-1.5 hover:text-[#FFCF82] transition-colors"
                 >
                   <Box className="h-3.5 w-3.5" />
-                  <span>Sản phẩm trưng bày 3D &amp; AR</span>
+                  <span>{copy.productsLink}</span>
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 4: Connect QR */}
-          <div>
-            <h4
-              className="mb-3.5 text-sm font-extrabold uppercase tracking-wider"
-              style={{ color: "var(--cta)" }}
-            >
-              Mở nhanh trên di động
-            </h4>
-            <div className="w-fit">
-              <QrCodeCard compact label="Quét QR xem AR" />
-            </div>
+          {/* Column 4: Mobile QR */}
+          <div className="flex flex-col items-start lg:items-end">
+            <QrCodeCard compact label={copy.qrTitle} locale={locale} />
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-white/15 pt-5 text-xs text-[#C8D8CE]">
-          <span>{SITE_CONFIG.organizer}</span>
-          <span>© 2027 CANTHO GREEN EXPO. All rights reserved.</span>
+        <div className="mt-10 border-t border-white/15 pt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#C6EA8F]/80">
+          <span>{copy.organizer}</span>
+          <span>© 2027 CANTHO GREEN EXPO</span>
         </div>
       </div>
     </footer>

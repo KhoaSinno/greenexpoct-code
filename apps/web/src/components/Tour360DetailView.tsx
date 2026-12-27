@@ -28,6 +28,8 @@ import {
   type TourScene,
 } from "@/data/site";
 import { PRODUCTS, type ProductItem } from "@/data/products";
+import type { Locale } from "@greenexpo/contracts/locale";
+import { getUiCopy } from "@/lib/ui-copy";
 import { EdgeTtsPlayer } from "./EdgeTtsPlayer";
 import { QrCodeCard } from "./QrCodeCard";
 
@@ -35,13 +37,17 @@ interface Tour360DetailViewProps {
   scene: TourScene;
   allScenes?: TourScene[];
   allProducts?: ProductItem[];
+  locale?: Locale;
 }
 
 export function Tour360DetailView({
   scene,
   allScenes = TOUR_360_SCENES,
   allProducts = PRODUCTS,
+  locale = "vi",
 }: Tour360DetailViewProps) {
+  const copy = getUiCopy(locale);
+  const [touchUnlocked, setTouchUnlocked] = useState(false);
   const list = allScenes.length > 0 ? allScenes : TOUR_360_SCENES;
   const idx = list.findIndex((s) => s.id === scene.id);
   const safeIdx = idx === -1 ? 0 : idx;
@@ -118,15 +124,37 @@ export function Tour360DetailView({
         className="relative w-full overflow-hidden bg-[#0E1411]"
         style={{ height: "min(68svh, 580px)", minHeight: "380px" }}
       >
-        {/* Real 360° Interactive Iframe (Pano2VR / krpano / local public/tour360/) */}
+        {/* Real 360° Interactive Iframe */}
         <iframe
           ref={iframeRef}
           key={`${scene.id}-${iframeKey}`}
           src={iframeUrl}
           title={`Tour 360° — ${scene.title}`}
-          className="h-full w-full border-0"
+          className={`h-full w-full border-0 ${touchUnlocked ? "pointer-events-auto" : "pointer-events-none md:pointer-events-auto"}`}
           allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer; autoplay"
         />
+
+        {/* Mobile Touch-Scroll Guard so vertical page scroll never traps fingers inside 360° iframe */}
+        {!touchUnlocked ? (
+          <button
+            type="button"
+            onClick={() => setTouchUnlocked(true)}
+            className="md:hidden absolute inset-0 z-10 flex items-end justify-center pb-5 bg-gradient-to-t from-black/45 via-transparent to-transparent cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2 rounded-full bg-black/80 px-4 py-2 text-xs font-bold text-[#FFCF82] shadow-lg border border-white/20 backdrop-blur-sm">
+              <Compass className="h-3.5 w-3.5" />
+              <span>{copy.tour.touchUnlock}</span>
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setTouchUnlocked(false)}
+            className="md:hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3.5 py-1.5 text-[11px] font-bold text-white border border-white/20 backdrop-blur-sm"
+          >
+            <span>{copy.tour.touchLock}</span>
+          </button>
+        )}
 
         {/* Top Overlay Bar (.pano .ui) */}
         <div className="pointer-events-none absolute top-0 left-0 right-0 z-20 flex items-start justify-between gap-2 p-3.5 sm:p-4">
@@ -142,7 +170,7 @@ export function Tour360DetailView({
               }}
             >
               <ArrowLeft className="h-4 w-4" />
-              <span>Về Tour 360°</span>
+              <span>{copy.tourDetail.back}</span>
             </Link>
 
             <div
@@ -420,19 +448,22 @@ export function Tour360DetailView({
               </div>
             </header>
 
-            {/* Edge TTS Narration Player for this 360° Scene */}
+            {/* Audio Narration Player for this 360° Scene */}
             <EdgeTtsPlayer
               text={scene.ttsScript}
               productName={scene.title}
               cachedAudioUrl={scene.ttsAudioUrl}
+              locale={locale}
             />
 
-            {/* GIỚI THIỆU (.sec) */}
+            {/* INTRO (.sec) */}
             <section
               className="border-t pt-6 space-y-3"
               style={{ borderColor: "var(--line)" }}
             >
-              <span className="gv-ey">GIỚI THIỆU</span>
+              <span className="gv-ey">
+                {locale === "en" ? "OVERVIEW" : "GIỚI THIỆU"}
+              </span>
               <p
                 className="text-[16px] leading-[1.7]"
                 style={{ color: "var(--ink)" }}
@@ -742,7 +773,7 @@ export function Tour360DetailView({
 
           {/* RIGHT STICKY SIDEBAR (aside.qrside) */}
           <aside className="hidden lg:block lg:sticky lg:top-[82px]">
-            <QrCodeCard label="Mở Tour 360° trên điện thoại" />
+            <QrCodeCard label={copy.tourDetail.qrLabel} locale={locale} />
           </aside>
         </div>
       </div>

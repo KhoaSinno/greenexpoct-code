@@ -3,24 +3,39 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Download, Smartphone } from "lucide-react";
+import type { Locale } from "@greenexpo/contracts/locale";
+import { getUiCopy } from "@/lib/ui-copy";
 
 interface QrCodeCardProps {
   url?: string;
   compact?: boolean;
   label?: string;
+  locale?: Locale;
 }
 
 export function QrCodeCard({
   url,
   compact = false,
-  label = "Mở trên điện thoại",
+  label,
+  locale = "vi",
 }: QrCodeCardProps) {
+  const copy = getUiCopy(locale).qr;
+  const resolvedLabel = label || copy.defaultLabel;
   const [targetUrl, setTargetUrl] = useState(url || "");
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
 
   useEffect(() => {
-    const resolved =
+    let resolved =
       url || (typeof window !== "undefined" ? window.location.href : "");
+    if (resolved) {
+      try {
+        const u = new URL(resolved);
+        u.searchParams.set("lang", locale);
+        resolved = u.toString();
+      } catch {
+        // Keep as-is
+      }
+    }
     setTargetUrl(resolved);
     if (!resolved) return;
 
@@ -34,13 +49,13 @@ export function QrCodeCard({
     })
       .then(setQrDataUrl)
       .catch(() => {});
-  }, [url, compact]);
+  }, [url, compact, locale]);
 
   const handleDownload = () => {
     if (!qrDataUrl) return;
     const link = document.createElement("a");
     link.href = qrDataUrl;
-    link.download = "cantho-green-expo-2027-qr.png";
+    link.download = `cantho-green-expo-2027-qr-${locale}.png`;
     link.click();
   };
 
@@ -55,7 +70,7 @@ export function QrCodeCard({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={qrDataUrl}
-              alt="Mã QR mở trên điện thoại"
+              alt={resolvedLabel}
               className="h-full w-full object-contain"
             />
           ) : (
@@ -64,7 +79,7 @@ export function QrCodeCard({
         </div>
         <div className="flex items-center gap-1.5 text-[12px] font-bold tracking-tight text-[#0E4600]">
           <Smartphone className="h-3.5 w-3.5" />
-          <span>{label}</span>
+          <span>{resolvedLabel}</span>
         </div>
       </div>
     );
@@ -79,16 +94,22 @@ export function QrCodeCard({
         boxShadow: "var(--shadow)",
       }}
     >
-      <div className="flex items-center gap-2 text-sm font-bold" style={{ color: "var(--green)" }}>
+      <div
+        className="flex items-center gap-2 text-sm font-bold"
+        style={{ color: "var(--green)" }}
+      >
         <Smartphone className="h-4 w-4" />
-        <span>{label}</span>
+        <span>{resolvedLabel}</span>
       </div>
-      <div className="rounded-[16px] border p-2.5 bg-white" style={{ borderColor: "var(--line)" }}>
+      <div
+        className="rounded-[16px] border p-2.5 bg-white"
+        style={{ borderColor: "var(--line)" }}
+      >
         {qrDataUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={qrDataUrl}
-            alt="Mã QR sản phẩm"
+            alt={resolvedLabel}
             className="h-[164px] w-[164px] object-contain"
           />
         ) : (
@@ -96,7 +117,7 @@ export function QrCodeCard({
         )}
       </div>
       <p className="text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
-        Quét mã bằng camera iPhone hoặc Android để mở nhanh mô hình 3D &amp; đặt AR trực tiếp.
+        {copy.desc}
       </p>
       {targetUrl && (
         <div
@@ -113,7 +134,7 @@ export function QrCodeCard({
         className="gv-btn-soft w-full text-sm !py-2.5"
       >
         <Download className="h-4 w-4" />
-        <span>Tải mã QR</span>
+        <span>{copy.download}</span>
       </button>
     </div>
   );

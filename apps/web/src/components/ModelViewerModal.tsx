@@ -10,12 +10,15 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { ProductItem } from "@/data/products";
+import type { Locale } from "@greenexpo/contracts/locale";
+import { getUiCopy } from "@/lib/ui-copy";
 
 interface ModelViewerModalProps {
   product: ProductItem;
   mode: "3d" | "ar";
   open: boolean;
   onClose: () => void;
+  locale?: Locale;
 }
 
 type ModelViewerElement = HTMLElement & {
@@ -47,7 +50,9 @@ export function ModelViewerModal({
   mode,
   open,
   onClose,
+  locale = "vi",
 }: ModelViewerModalProps) {
+  const copy = getUiCopy(locale).viewerModal;
   const [scriptReady, setScriptReady] = useState(false);
   const [arMessage, setArMessage] = useState<string>("");
   const stageRef = useRef<HTMLDivElement>(null);
@@ -82,9 +87,7 @@ export function ModelViewerModal({
     if (mv && mv.canActivateAR && typeof mv.activateAR === "function") {
       mv.activateAR();
     } else {
-      setArMessage(
-        "Thiết bị hiện tại là máy tính (Desktop). Hãy quét mã QR ở cột phải bằng điện thoại iPhone (Safari) hoặc Android (Chrome) để đặt mô hình AR lên sàn/bàn thực tế!"
-      );
+      setArMessage(copy.arDesktopNotice);
     }
   };
 
@@ -132,12 +135,12 @@ export function ModelViewerModal({
               {mode === "ar" ? (
                 <>
                   <Smartphone className="h-3 w-3" />
-                  <span>CHẾ ĐỘ XEM AR (ANDROID &amp; iOS)</span>
+                  <span>{copy.badgeAr}</span>
                 </>
               ) : (
                 <>
                   <Box className="h-3 w-3" />
-                  <span>TRÌNH XEM MÔ HÌNH 3D</span>
+                  <span>{copy.badge3d}</span>
                 </>
               )}
             </span>
@@ -194,7 +197,7 @@ export function ModelViewerModal({
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-sm font-semibold text-[#105000]">
               <Rotate3d className="h-8 w-8 animate-spin" />
-              <span>Đang tải trình xem 3D &amp; AR...</span>
+              <span>{copy.loading}</span>
             </div>
           )}
 
@@ -206,7 +209,7 @@ export function ModelViewerModal({
             style={{ background: "var(--cta)", color: "var(--cta-ink)" }}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Mở AR trên điện thoại</span>
+            <span>{copy.openAr}</span>
           </button>
         </div>
 
@@ -221,15 +224,14 @@ export function ModelViewerModal({
                 color: "var(--green-ink)",
               }}
             >
-              {arMessage ||
-                "Hỗ trợ trải nghiệm thực tế tăng cường (AR) trực tiếp trên cả điện thoại Android và iPhone. Khi mở bằng điện thoại, bấm nút 'Mở AR trên điện thoại' ở góc dưới phải khung hình để đặt sản phẩm vào không gian thật."}
+              {arMessage || copy.arHelper}
             </div>
           ) : (
             <p
               className="text-center text-xs"
               style={{ color: "var(--muted)" }}
             >
-              Kéo chuột hoặc chạm tay để xoay 360° · Cuộn hoặc chụm hai ngón để phóng to, thu nhỏ
+              {copy.dragHelper}
             </p>
           )}
 
@@ -238,7 +240,7 @@ export function ModelViewerModal({
             onClick={onClose}
             className="gv-btn-soft w-full text-sm !py-2.5"
           >
-            Đóng
+            {copy.close}
           </button>
         </div>
       </div>

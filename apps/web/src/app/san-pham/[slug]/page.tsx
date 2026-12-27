@@ -28,23 +28,40 @@ export async function generateMetadata({
   return {
     title: `${product.name} — 3D · AR | CANTHO GREEN EXPO 2027`,
     description: product.summary,
+    openGraph: {
+      title: `${product.name} — CANTHO GREEN EXPO 2027`,
+      description: product.summary,
+      locale: locale === "en" ? "en_US" : "vi_VN",
+      images: product.image ? [{ url: product.image }] : undefined,
+    },
   };
 }
 
 export default async function ProductDetailPage({ params }: PageProps) {
   const { slug } = await params;
   const locale = await getRequestLocale();
-  const product = await getPublishedProductBySlug(slug, locale);
+  const [product, allProducts] = await Promise.all([
+    getPublishedProductBySlug(slug, locale),
+    getPublishedProducts(locale),
+  ]);
 
   if (!product) {
     notFound();
   }
 
+  const relatedProducts = allProducts
+    .filter((p) => p.slug !== product.slug)
+    .slice(0, 3);
+
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <Header locale={locale} />
-      <ProductDetailView product={product} />
-      <Footer />
+      <ProductDetailView
+        product={product}
+        relatedProducts={relatedProducts}
+        locale={locale}
+      />
+      <Footer locale={locale} />
     </div>
   );
 }
