@@ -24,6 +24,7 @@ flowchart LR
     Products -->|"1. Presign"| PresignAPI["POST /api/admin/upload/presign"]
     Products -->|"2. Direct PUT (XHR Progress %)"| R2["Cloudflare R2 (raw/ & public/)"]
     Products -->|"3. Enqueue CONVERT_3D / RENDER_TTS"| JobsAPI["POST /api/admin/jobs"]
+    Products -->|"4. 1-Click VI -> EN"| TranslateAPI["POST /api/admin/translate<br/>Gemini 3.5 Flash-Lite (~1.3s)"]
     Tours -->|"Direct PUT .zip -> EXTRACT_TOUR_360"| R2
 ```
 
@@ -67,8 +68,10 @@ apps/admin-api/src/
 │       │   ├── route.ts                      # GET: list MediaAsset (pagination, filter ACTIVE/ORPHAN/kind)
 │       │   ├── register/route.ts             # POST: register direct-to-R2 public asset in MediaAsset table
 │       │   └── cleanup/route.ts              # POST (SUPER_ADMIN): delete ORPHAN objects/prefixes from R2 + DB
-│       └── jobs/
-│           └── [id]/retry/route.ts           # POST: re-enqueue a FAILED MediaJob back into BullMQ
+│       ├── jobs/
+│       │   └── [id]/retry/route.ts           # POST: re-enqueue a FAILED MediaJob back into BullMQ
+│       └── translate/
+│           └── route.ts                      # POST: VI -> EN diplomatic auto-translation via Gemini 3.5 Flash-Lite (Structured JSON)
 ```
 
 ---
@@ -100,6 +103,7 @@ export const RegisterMediaAssetSchema = z.object({
 | `/api/admin/media/register` | `POST` | `media:upload` | Upserts a newly uploaded R2 object into `MediaAsset` (`ACTIVE`) immediately after browser `PUT` succeeds. |
 | `/api/admin/media/cleanup` | `POST` | `media:cleanup` (`SUPER_ADMIN`) | Finds all `MediaAsset` with `status: "ORPHAN"`, calls `deletePrefix()` for `TOUR_ZIP` or `deleteStoredObject()` for single files, deletes DB rows, logs `CLEANUP_ORPHAN_MEDIA`. |
 | `/api/admin/jobs/[id]/retry` | `POST` | `media:upload` | Resets a `FAILED` `MediaJob` to `QUEUED` (`progress: 0`, `errorLog: null`) and re-enqueues it via `enqueueMediaJob()`. |
+| `/api/admin/translate` | `POST` | `products:write` or `tours:write` | Translates a Vietnamese `ProductTranslation` or `TourSceneTranslation` JSON payload into diplomatic English using **`gemini-3.5-flash-lite`** (`responseMimeType: "application/json"`, `temperature: 0.2`, 15s timeout, Redis rate-limited to `20 req/min/user`). |
 
 ---
 
@@ -133,7 +137,12 @@ Why **XHR (`XMLHttpRequest`)** instead of `fetch()`? Because `fetch()` does not 
 1. **Shared Metadata Section:** `slug` (auto-slugified from VI name on create, editable), `category` (`agri | eco | craft | heritage`), `sortOrder`, `traceabilityCode`, `status` (`DRAFT` / `PUBLISHED`).
 2. **Bilingual Content Section (`BilingualTabs`):**
    - **Tab 1 (`VI` — Required):** `name`, `categoryLabel`, `origin`, `verifiedLabel`, `summary`, `story`, `producer`, `certification`, dynamic list editor for `traceabilitySteps`, and `ttsScript`.
-   - **Tab 2 (`EN` — Recommended for International Guests):** Identical fields in English with a completion checkmark when `name` and `summary` are filled.
+   - **Tab 2 (`EN` — Recommended for International Guests):** Identical fields in English with a completion checkmark when `name` and `summary` are filled, plus a **"✨ Auto-Translate VI → EN (Gemini)"** button that calls `POST /api/admin/translate` and populates every English field (including `traceabilitySteps` and `ttsScript`) in ~1.3s for quick diplomatic review before saving.
+   - **Gemini Model Selection (Benchmarked on Live Key):**
+     - Default model: **`gemini-3.5-flash-lite`** (`~1.3s` latency, 100% valid Structured JSON, lowest cost; configurable via `GEMINI_MODEL`).
+     - Rejected models from live benchmark: `gemini-2.5-flash-lite` (HTTP 404 deprecated for new keys), `gemini-4-hydrogen` (>15s timeout, too slow for interactive CMS), `gemini-3.5-flash` (~8.8s latency).
+     - Read key from `process.env.GEMINI_API_KEY || process.env.GEMINI_API` strictly server-side inside `apps/admin-api` (never expose to `apps/web` or browser).
+     - Enforce diplomatic system prompt: preserve Can Tho proper nouns (`Can Tho`, `Cai Rang Floating Market`, `Phong Dien`, `Binh Thuy`, `Ninh Kieu`, `Tay Do`, `Hau River`, `VietGAP`, `OCOP`) and ban technical jargon (`GLB`, `USDZ`, `PBR`, `TTS`, `CMS`).
    - Include a **"Pre-render MP3 Audio"** button in each language tab that calls `POST /api/admin/jobs` (`type: "RENDER_TTS"`, `options: { locale, ttsScript, slug }`) and shows `JobProgressBadge` + `<audio controls>` player when done.
 3. **3D & Media Section:**
    - **Poster Image:** `DirectR2Uploader` (`purpose: "image"`) → updates `posterKey`.
