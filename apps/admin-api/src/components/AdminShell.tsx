@@ -96,12 +96,12 @@ export function AdminShell({ user, children }: AdminShellProps) {
     <div className="flex h-full flex-col justify-between bg-[#002a15] text-[#e6efe1]">
       <div className="flex flex-1 flex-col overflow-y-auto">
         <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F7F4EA] p-1 shadow-xs">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F7F4EA] p-0.5 shadow-xs overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo_ct.webp"
               alt="CANTHO GREEN EXPO 2027"
-              className="h-full w-full object-contain"
+              className="h-full w-full rounded-full object-contain"
             />
           </div>
           <div className="min-w-0">

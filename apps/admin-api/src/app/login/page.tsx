@@ -40,12 +40,12 @@ export default function AdminLoginPage() {
     <main className="flex min-h-[100dvh] items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl border border-[#eadfd1] bg-white p-7 shadow-lg">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F7F4EA] p-1.5 border border-[#eadfd1]">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F7F4EA] p-1 border border-[#eadfd1] overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo_ct.webp"
               alt="CANTHO GREEN EXPO 2027"
-              className="h-full w-full object-contain"
+              className="h-full w-full rounded-full object-contain"
             />
           </div>
           <div>
