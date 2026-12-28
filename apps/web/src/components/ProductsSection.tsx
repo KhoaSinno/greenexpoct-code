@@ -127,13 +127,14 @@ export function ProductsSection({
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className="inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[13.5px] font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[14px] font-semibold transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.02] active:scale-95 cursor-pointer"
                 style={
                   active
                     ? {
                         background: "var(--green)",
                         color: "var(--on-green)",
                         borderColor: "var(--green)",
+                        boxShadow: "0 4px 12px rgba(16, 80, 0, 0.22)",
                       }
                     : {
                         background: "var(--surface)",
@@ -144,7 +145,7 @@ export function ProductsSection({
               >
                 {"dotColor" in cat && cat.dotColor && (
                   <span
-                    className="h-2 w-2 rounded-full"
+                    className="h-2.5 w-2.5 rounded-full transition-colors duration-200"
                     style={{
                       background: active ? "var(--cta)" : cat.dotColor,
                     }}
@@ -160,7 +161,8 @@ export function ProductsSection({
       {/* Products 4-Column Grid (.pgrid matching GreenVN .pcard) */}
       {filteredProducts.length === 0 ? (
         <div
-          className="rounded-[18px] border p-10 text-center"
+          key={`empty-${selectedCategory}-${query}`}
+          className="gv-content-fade rounded-[18px] border p-10 text-center"
           style={{
             background: "var(--surface)",
             borderColor: "var(--line)",
@@ -170,7 +172,10 @@ export function ProductsSection({
           {copy.empty(query)}
         </div>
       ) : (
-        <div className="gv-adaptive-container grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div
+          key={selectedCategory}
+          className="gv-content-fade gv-adaptive-container grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+        >
           {filteredProducts.map((product) => {
             const saved = savedSlugs.includes(product.slug);
             return (

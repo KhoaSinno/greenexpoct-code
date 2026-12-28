@@ -17,17 +17,22 @@ export function Footer({ locale = "vi" }: { locale?: Locale }) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Column 1: Brand */}
           <div className="flex flex-col gap-3">
-            <div
-              className="inline-flex w-fit items-center gap-2.5 rounded-[12px] px-3 py-1.5"
-              style={{ background: "#F7F4EA", color: "#105000" }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logo_ct.webp"
-                alt="CANTHO GREEN EXPO 2027 Logo"
-                className="h-9 w-auto object-contain"
-              />
-              <span className="font-cond text-base font-extrabold tracking-wide text-[#002A15]">
+            <div className="inline-flex w-fit items-center gap-3">
+              <div
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border p-0.5 shadow-sm overflow-hidden"
+                style={{
+                  background: "#F7F4EA",
+                  borderColor: "rgba(255, 255, 255, 0.4)",
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/logo_ct.webp"
+                  alt="CANTHO GREEN EXPO 2027 Logo"
+                  className="h-full w-full rounded-full object-contain"
+                />
+              </div>
+              <span className="font-cond text-lg font-extrabold tracking-wide text-white">
                 CANTHO GREEN EXPO 2027
               </span>
             </div>

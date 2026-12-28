@@ -62,7 +62,7 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
     setDark(isDark);
 
     const onScroll = () => {
-      setScrolled(window.scrollY > 20);
+      setScrolled(window.scrollY > 64);
       if (pathname !== "/") return;
       const tourEl = document.getElementById("tour-360");
       const prodEl = document.getElementById("san-pham-3d");
@@ -112,8 +112,8 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          scrolled ? "px-3 pt-2.5 sm:px-5" : "px-0 pt-0"
+        className={`sticky top-0 z-40 h-[61px] w-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          scrolled ? "translate-y-2.5 px-3 sm:px-5" : "translate-y-0 px-0"
         }`}
       >
         <div
@@ -128,23 +128,23 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
               scrolled ? "" : "gv-wrap"
             }`}
           >
-            {/* Left: Brand Logo Plate */}
+            {/* Left: Brand Circular Logo */}
             <Link
               href="/"
               className="group flex items-center gap-2.5 min-w-0"
             >
               <div
-                className="flex h-[40px] px-2 items-center justify-center rounded-full shrink-0 border overflow-hidden transition-transform duration-200 group-hover:scale-[1.03]"
+                className="flex h-[42px] w-[42px] items-center justify-center rounded-full shrink-0 border p-0.5 overflow-hidden shadow-xs transition-transform duration-200 group-hover:scale-105"
                 style={{
                   background: "#F7F4EA",
-                  borderColor: "#EADFD1",
+                  borderColor: "rgba(255, 255, 255, 0.75)",
                 }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/logo_ct.webp"
                   alt="CANTHO GREEN EXPO 2027 Logo"
-                  className="h-[32px] w-auto object-contain"
+                  className="h-full w-full rounded-full object-contain"
                 />
               </div>
               <div className="hidden sm:flex flex-col leading-tight min-w-0">

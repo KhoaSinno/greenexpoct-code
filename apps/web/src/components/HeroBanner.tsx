@@ -32,16 +32,11 @@ export function HeroBanner({ locale = "vi" }: { locale?: Locale }) {
           }}
         />
 
-        {/* Top-left floating status pill (.vtag) */}
+        {/* Top-left floating status pill (.vtag) — Apple Dark Glass */}
         <div className="relative z-10 gv-wrap pt-6">
           <div
-            className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-cond text-[12px] font-bold uppercase tracking-[0.09em]"
-            style={{
-              background: "rgba(8, 12, 10, 0.56)",
-              border: "1px solid rgba(255, 255, 255, 0.2)",
-              color: "#C6EA8F",
-              backdropFilter: "blur(8px)",
-            }}
+            className="gv-ios-glass-dark inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-cond text-[12.5px] font-bold uppercase tracking-[0.09em]"
+            style={{ color: "#C6EA8F" }}
           >
             <span className="h-2 w-2 rounded-full bg-[#C6EA8F] animate-pulse" />
             <Sparkles className="h-3.5 w-3.5" />
@@ -88,19 +83,25 @@ export function HeroBanner({ locale = "vi" }: { locale?: Locale }) {
 
               {/* CTA Row */}
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link href="#san-pham-3d" className="gv-btn-cta text-[15.5px]">
+                <Link
+                  href="#san-pham-3d"
+                  className="gv-btn-cta text-[15.5px] transition-transform duration-200 active:scale-[0.97]"
+                >
                   <Box className="h-4.5 w-4.5" />
                   <span>{copy.ctaProducts}</span>
                 </Link>
-                <Link href="#tour-360" className="gv-btn-glass text-[15.5px]">
-                  <Compass className="h-4.5 w-4.5" />
+                <Link
+                  href="#tour-360"
+                  className="gv-ios-glass-dark inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-[15.5px] font-bold text-white transition-all duration-200 hover:scale-[1.02] hover:bg-white/15 active:scale-[0.97]"
+                >
+                  <Compass className="h-4.5 w-4.5 text-[#FFCF82]" />
                   <span>{copy.ctaTour}</span>
                 </Link>
               </div>
             </div>
 
-            {/* Bottom-right floating warm QR card (.qrcard) */}
-            <div className="hidden lg:block shrink-0">
+            {/* Bottom-right floating warm QR card wrapped in dark glass rim */}
+            <div className="hidden lg:block shrink-0 rounded-[26px] p-1.5 gv-ios-glass-dark">
               <QrCodeCard compact label={copy.qrLabel} locale={locale} />
             </div>
           </div>

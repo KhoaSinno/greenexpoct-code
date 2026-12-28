@@ -143,7 +143,7 @@ export function Tour360DetailView({
             onClick={() => setTouchUnlocked(true)}
             className="md:hidden absolute inset-0 z-10 flex items-end justify-center pb-5 bg-gradient-to-t from-black/45 via-transparent to-transparent cursor-pointer"
           >
-            <span className="inline-flex items-center gap-2 rounded-full bg-black/80 px-4 py-2 text-xs font-bold text-[#FFCF82] shadow-lg border border-white/20 backdrop-blur-sm">
+            <span className="gv-ios-glass-dark inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-[#FFCF82] transition-transform active:scale-95">
               <Compass className="h-3.5 w-3.5" />
               <span>{copy.tour.touchUnlock}</span>
             </span>
@@ -152,70 +152,40 @@ export function Tour360DetailView({
           <button
             type="button"
             onClick={() => setTouchUnlocked(false)}
-            className="md:hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3.5 py-1.5 text-[11px] font-bold text-white border border-white/20 backdrop-blur-sm"
+            className="gv-ios-glass-dark md:hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold text-white transition-transform active:scale-95"
           >
             <span>{copy.tour.touchLock}</span>
           </button>
         )}
 
-        {/* Top Overlay Bar (.pano .ui) */}
+        {/* Top Overlay Bar (.pano .ui) — Apple Dark Glass */}
         <div className="pointer-events-none absolute top-0 left-0 right-0 z-20 flex items-start justify-between gap-2 p-3.5 sm:p-4">
           {/* Left Cluster: Back Pill + Hint Pill */}
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
             <Link
               href="/#tour-360"
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs sm:text-sm font-bold text-white transition-colors hover:bg-black/85"
-              style={{
-                background: "rgba(8, 12, 10, 0.74)",
-                border: "1px solid rgba(255, 255, 255, 0.22)",
-                backdropFilter: "blur(8px)",
-              }}
+              className="gv-ios-glass-dark inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-white transition-transform duration-200 hover:scale-[1.03] active:scale-95"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>{copy.tourDetail.back}</span>
             </Link>
 
-            <div
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-white/95"
-              style={{
-                background: "rgba(8, 12, 10, 0.6)",
-                backdropFilter: "blur(6px)",
-              }}
-            >
+            <div className="gv-ios-glass-dark hidden sm:inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/95">
               <Compass className="h-3.5 w-3.5 text-[#C6EA8F]" />
               <span>Kéo để nhìn quanh 360° · chạm số điểm để đọc thông tin</span>
             </div>
           </div>
 
-          {/* Right Cluster: Circular Glass Controls (.ctl) */}
-          <div className="pointer-events-auto flex items-center gap-1.5">
+          {/* Right Cluster: Circular Glass Controls (Fullscreen removed per request) */}
+          <div className="pointer-events-auto flex items-center gap-2">
             <button
               type="button"
               onClick={() => setIframeKey((k) => k + 1)}
               title="Tải lại góc nhìn"
               aria-label="Tải lại góc nhìn"
-              className="flex h-[38px] w-[38px] items-center justify-center rounded-full text-white transition-transform hover:scale-105 cursor-pointer"
-              style={{
-                background: "rgba(8, 12, 10, 0.62)",
-                border: "1px solid rgba(255, 255, 255, 0.25)",
-                backdropFilter: "blur(6px)",
-              }}
+              className="gv-ios-glass-dark flex h-[40px] w-[40px] items-center justify-center rounded-full text-white transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleFullscreen}
-              title="Toàn màn hình"
-              aria-label="Toàn màn hình"
-              className="flex h-[38px] w-[38px] items-center justify-center rounded-full transition-transform hover:scale-105 cursor-pointer"
-              style={{
-                background: "#C6EA8F",
-                color: "#0E1411",
-                border: "1px solid rgba(255, 255, 255, 0.3)",
-              }}
-            >
-              <Maximize2 className="h-4 w-4" />
             </button>
             <a
               href={iframeUrl}
@@ -223,30 +193,19 @@ export function Tour360DetailView({
               rel="noopener noreferrer"
               title="Mở Tour 360° ở tab mới"
               aria-label="Mở Tour 360° ở tab mới"
-              className="flex h-[38px] w-[38px] items-center justify-center rounded-full text-white transition-transform hover:scale-105"
-              style={{
-                background: "rgba(8, 12, 10, 0.62)",
-                border: "1px solid rgba(255, 255, 255, 0.25)",
-                backdropFilter: "blur(6px)",
-              }}
+              className="gv-ios-glass-dark flex h-[40px] w-[40px] items-center justify-center rounded-full text-white transition-transform duration-200 hover:scale-105 active:scale-95"
             >
               <ExternalLink className="h-4 w-4" />
             </a>
           </div>
         </div>
 
-        {/* Left / Right Edge Prev/Next Scene Tabs (.pn-side.l & .pn-side.r) */}
+        {/* Left / Right Edge Prev/Next Scene Tabs */}
         <Link
           href={`/trai-nghiem-360/${prev.id}`}
           title={`Điểm chạm trước · ${prev.title}`}
           aria-label={`Điểm chạm trước: ${prev.title}`}
-          className="absolute left-0 top-1/2 -translate-y-1/2 z-20 flex h-10 w-11 items-center justify-center rounded-r-[14px] text-white transition-colors hover:bg-black/80"
-          style={{
-            background: "rgba(8, 12, 10, 0.6)",
-            border: "1px solid rgba(255, 255, 255, 0.22)",
-            borderLeft: "none",
-            backdropFilter: "blur(6px)",
-          }}
+          className="gv-ios-glass-dark absolute left-0 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 items-center justify-center rounded-r-[14px] !border-l-0 text-white transition-transform duration-200 hover:scale-105 active:scale-95"
         >
           <ChevronLeft className="h-5 w-5" />
         </Link>
@@ -255,13 +214,7 @@ export function Tour360DetailView({
           href={`/trai-nghiem-360/${next.id}`}
           title={`Điểm chạm tiếp theo · ${next.title}`}
           aria-label={`Điểm chạm tiếp theo: ${next.title}`}
-          className="absolute right-0 top-1/2 -translate-y-1/2 z-20 flex h-10 w-11 items-center justify-center rounded-l-[14px] text-white transition-colors hover:bg-black/80"
-          style={{
-            background: "rgba(8, 12, 10, 0.6)",
-            border: "1px solid rgba(255, 255, 255, 0.22)",
-            borderRight: "none",
-            backdropFilter: "blur(6px)",
-          }}
+          className="gv-ios-glass-dark absolute right-0 top-1/2 -translate-y-1/2 z-20 flex h-11 w-11 items-center justify-center rounded-l-[14px] !border-r-0 text-white transition-transform duration-200 hover:scale-105 active:scale-95"
         >
           <ChevronRight className="h-5 w-5" />
         </Link>

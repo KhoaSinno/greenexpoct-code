@@ -69,7 +69,7 @@ function InlineImageBlock({
           }`}
         />
         <span
-          className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-black/55 text-white opacity-85 backdrop-blur-sm transition-all duration-200 group-hover:scale-105 group-hover:opacity-100"
+          className="gv-ios-glass-dark absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-xl text-white opacity-90 transition-all duration-200 group-hover:scale-105 group-hover:opacity-100"
           aria-hidden="true"
         >
           <ZoomIn className="h-4 w-4" />
@@ -136,10 +136,10 @@ function VideoEmbedFacade({
               />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-black/10 transition-opacity duration-300 group-hover:opacity-80" />
-            <div className="absolute flex h-16 w-16 items-center justify-center rounded-full bg-[#002A15]/90 text-[#FFCF82] shadow-2xl ring-2 ring-[#FFCF82]/60 backdrop-blur-sm transition-transform duration-300 ease-out group-hover:scale-110">
+            <div className="gv-ios-glass-dark absolute flex h-16 w-16 items-center justify-center rounded-full text-[#FFCF82] transition-transform duration-300 ease-out group-hover:scale-110 active:scale-95">
               <Play className="ml-1 h-7 w-7 fill-current" />
             </div>
-            <span className="absolute bottom-3 left-3 rounded-full bg-black/65 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-xs">
+            <span className="gv-ios-glass-dark absolute bottom-3 left-3 rounded-full px-3 py-1 text-[11px] font-bold text-white">
               {provider === "youtube" ? "YouTube" : "Vimeo"}
             </span>
           </button>

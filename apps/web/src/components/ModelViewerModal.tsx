@@ -95,15 +95,13 @@ export function ModelViewerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-md"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[680px] rounded-t-[24px] sm:rounded-[24px] px-5 pt-3 pb-6 shadow-2xl max-h-[92vh] overflow-y-auto"
+        className="gv-fade-scale-in gv-ios-glass-floating relative w-full max-w-[680px] rounded-t-[26px] sm:rounded-[26px] border px-5 pt-3 pb-6 max-h-[92vh] overflow-y-auto"
         style={{
-          background: "var(--surface)",
           color: "var(--ink)",
-          boxShadow: "var(--shadow-lg)",
         }}
         onClick={(e) => e.stopPropagation()}
       >

@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
   Compass,
-  Maximize2,
   MapPin,
   RotateCcw,
   ExternalLink,
@@ -28,21 +27,10 @@ export function Tour360Section({
   const safeScenes = scenes.length > 0 ? scenes : TOUR_360_SCENES;
   const [activeScene, setActiveScene] = useState<TourScene>(safeScenes[0]);
   const [iframeKey, setIframeKey] = useState(0);
-  const viewerWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setActiveScene((prev) => safeScenes.find((s) => s.id === prev.id) ?? safeScenes[0]);
   }, [safeScenes]);
-
-  const handleFullscreen = () => {
-    const el = viewerWrapRef.current;
-    if (!el) return;
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else {
-      el.requestFullscreen().catch(() => {});
-    }
-  };
 
   return (
     <section
@@ -83,18 +71,10 @@ export function Tour360Section({
             <button
               type="button"
               onClick={() => setIframeKey((k) => k + 1)}
-              className="gv-btn-ghost text-sm !py-2 !px-4"
+              className="gv-btn-ghost text-sm !py-2 !px-4 active:scale-[0.97]"
             >
               <RotateCcw className="h-4 w-4" />
               <span>{copy.reload}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleFullscreen}
-              className="gv-btn-pri text-sm !py-2 !px-4"
-            >
-              <Maximize2 className="h-4 w-4" />
-              <span>Toàn màn hình</span>
             </button>
           </div>
         </div>
@@ -132,23 +112,15 @@ export function Tour360Section({
 
         {/* Main Embedded 360° Viewer Stage */}
         <div
-          ref={viewerWrapRef}
           className="relative overflow-hidden rounded-[24px] border bg-[#00150A]"
           style={{
             borderColor: "var(--line-2)",
             boxShadow: "var(--shadow-lg)",
           }}
         >
-          {/* Floating top bar inside 360 viewer */}
+          {/* Floating top bar inside 360 viewer — Apple Dark Glass */}
           <div className="absolute top-3.5 left-3.5 right-3.5 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-            <div
-              className="pointer-events-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold text-white"
-              style={{
-                background: "rgba(0, 42, 21, 0.78)",
-                border: "1px solid rgba(255, 255, 255, 0.2)",
-                backdropFilter: "blur(8px)",
-              }}
-            >
+            <div className="gv-ios-glass-dark pointer-events-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold text-white">
               <span
                 className="flex h-5 w-5 items-center justify-center rounded-full font-cond text-[11px] font-extrabold"
                 style={{ background: "var(--cta)", color: "var(--cta-ink)" }}
@@ -156,7 +128,7 @@ export function Tour360Section({
                 {activeScene.number}
               </span>
               <span>{activeScene.title}</span>
-              <span className="hidden sm:inline opacity-75">
+              <span className="hidden sm:inline opacity-80">
                 · {activeScene.location}
               </span>
             </div>
@@ -164,7 +136,7 @@ export function Tour360Section({
             <div className="pointer-events-auto flex items-center gap-2">
               <Link
                 href={`/trai-nghiem-360/${activeScene.id}`}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold transition-transform hover:scale-105"
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-transform duration-200 hover:scale-105 active:scale-95 shadow-md"
                 style={{
                   background: "var(--cta)",
                   color: "var(--cta-ink)",
@@ -177,12 +149,7 @@ export function Tour360Section({
                 href={activeScene.tourUrl || SITE_CONFIG.defaultTour360Url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-black/70"
-                style={{
-                  background: "rgba(0, 0, 0, 0.52)",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
-                  backdropFilter: "blur(8px)",
-                }}
+                className="gv-ios-glass-dark inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white transition-transform duration-200 hover:scale-105 active:scale-95"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Mở tab mới</span>

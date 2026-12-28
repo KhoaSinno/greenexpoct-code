@@ -118,7 +118,7 @@ export function NewsPortalView({
           >
             <Link
               href="/tin-tuc"
-              className="shrink-0 rounded-full px-4 py-2 text-[13.5px] font-bold transition"
+              className="shrink-0 rounded-full px-4 py-2 text-[14px] font-bold transition-all duration-200 hover:scale-[1.02] active:scale-95"
               style={{
                 background: "var(--green)",
                 color: "var(--on-green)",
@@ -130,7 +130,7 @@ export function NewsPortalView({
               <Link
                 key={cat.id}
                 href={`/tin-tuc/chuyen-muc/${cat.slug}`}
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-[13.5px] font-semibold transition-colors hover:border-[var(--green)]"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-[14px] font-semibold transition-all duration-200 hover:scale-[1.02] hover:border-[var(--green)] active:scale-95"
                 style={{
                   background: "var(--surface)",
                   borderColor: "var(--line)",
