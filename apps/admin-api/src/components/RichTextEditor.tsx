@@ -13,7 +13,6 @@ import {
   Redo2,
   RemoveFormatting,
   ImagePlus,
-  Film,
   PlaySquare,
   X,
   Check,
@@ -22,14 +21,10 @@ import {
 } from "lucide-react";
 import {
   FigureImage,
-  R2Video,
   VideoEmbed,
   parseVideoEmbedUrl,
 } from "@/lib/tiptap-media-extensions";
-import {
-  uploadInlineImage,
-  uploadInlineVideo,
-} from "@/lib/editor-media-upload";
+import { uploadInlineImage } from "@/lib/editor-media-upload";
 import { useToast } from "./ToastProvider";
 
 interface RichTextEditorProps {
@@ -47,7 +42,6 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const toast = useToast();
   const imageInputRef = useRef<HTMLInputElement | null>(null);
-  const videoInputRef = useRef<HTMLInputElement | null>(null);
 
   const [uploading, setUploading] = useState<{
     label: string;
@@ -94,37 +88,6 @@ export function RichTextEditor({
     }
   }
 
-  async function handleInsertVideoFile(file: File) {
-    if (!editor) return;
-    setUploading({ label: "Đang tạo ảnh bìa & tải video...", pct: 5 });
-    try {
-      const res = await uploadInlineVideo(file, slug, (pct) =>
-        setUploading({ label: "Đang tải video lên R2...", pct })
-      );
-      editor
-        .chain()
-        .focus()
-        .insertContent({
-          type: "r2Video",
-          attrs: {
-            src: res.publicUrl,
-            storageKey: res.storageKey,
-            poster: res.posterUrl,
-            posterKey: res.posterKey,
-            caption: "",
-          },
-        })
-        .run();
-      toast.success("Đã chèn video MP4 vào bài viết.");
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Không thể tải video lên."
-      );
-    } finally {
-      setUploading(null);
-    }
-  }
-
   function handleInsertEmbed() {
     if (!editor || !parsedEmbed) {
       toast.error("Liên kết YouTube hoặc Vimeo chưa hợp lệ.");
@@ -149,7 +112,7 @@ export function RichTextEditor({
   }
 
   const editor = useEditor({
-    extensions: [StarterKit, FigureImage, R2Video, VideoEmbed],
+    extensions: [StarterKit, FigureImage, VideoEmbed],
     content: value || "",
     immediatelyRender: false,
     editorProps: {
@@ -178,17 +141,10 @@ export function RichTextEditor({
         if (files.length === 0) return false;
 
         const images = files.filter((f) => f.type.startsWith("image/"));
-        const videos = files.filter(
-          (f) =>
-            f.type === "video/mp4" ||
-            f.type === "video/webm" ||
-            /\.(mp4|webm)$/i.test(f.name)
-        );
 
-        if (images.length > 0 || videos.length > 0) {
+        if (images.length > 0) {
           event.preventDefault();
-          if (images.length > 0) void handleInsertImageFiles(images);
-          if (videos[0]) void handleInsertVideoFile(videos[0]);
+          void handleInsertImageFiles(images);
           return true;
         }
         return false;
@@ -242,7 +198,7 @@ export function RichTextEditor({
       }}
       onDrop={() => setDraggingOver(false)}
     >
-      {/* Hidden File Inputs */}
+      {/* Hidden File Input */}
       <input
         ref={imageInputRef}
         type="file"
@@ -253,17 +209,6 @@ export function RichTextEditor({
           const files = Array.from(e.target.files || []);
           e.target.value = "";
           if (files.length > 0) void handleInsertImageFiles(files);
-        }}
-      />
-      <input
-        ref={videoInputRef}
-        type="file"
-        accept="video/mp4,video/webm,.mp4,.webm"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) void handleInsertVideoFile(file);
         }}
       />
 
@@ -329,27 +274,16 @@ export function RichTextEditor({
 
         <button
           type="button"
-          disabled={Boolean(uploading)}
-          onClick={() => videoInputRef.current?.click()}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#105000] transition-colors hover:bg-[#eaf2e1] disabled:opacity-40 cursor-pointer"
-          title="Tải video ngắn MP4/WebM (≤ 50 MB) lên R2"
-        >
-          <Film className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Video MP4</span>
-        </button>
-
-        <button
-          type="button"
           onClick={() => setEmbedOpen((v) => !v)}
           className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
             embedOpen
               ? "bg-[#105000] text-white"
               : "text-[#105000] hover:bg-[#eaf2e1]"
           }`}
-          title="Nhúng video YouTube hoặc Vimeo"
+          title="Chèn link video YouTube hoặc Vimeo"
         >
           <PlaySquare className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">YouTube</span>
+          <span className="hidden sm:inline">Video</span>
         </button>
 
         <span className="mx-0.5 h-4 w-px bg-[#dccdba]" />
@@ -475,7 +409,7 @@ export function RichTextEditor({
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#105000] bg-[#eaf2e1]/90 text-[#105000] backdrop-blur-[2px] transition-opacity duration-150">
           <UploadCloud className="h-8 w-8 animate-bounce" />
           <p className="text-xs font-bold">
-            Thả ảnh hoặc video MP4 (≤ 50 MB) vào đây để chèn
+            Thả ảnh vào đây để chèn (tự động tối ưu WebP)
           </p>
         </div>
       )}

@@ -228,37 +228,6 @@ export function RichContentRenderer({
           );
         }
 
-        if (block.type === "video") {
-          return (
-            <figure key={idx} className="my-4 space-y-2">
-              <div
-                className="overflow-hidden rounded-[18px] border bg-black"
-                style={{
-                  borderColor: "var(--line)",
-                  boxShadow: "var(--shadow)",
-                }}
-              >
-                <video
-                  src={block.src}
-                  poster={block.poster}
-                  controls
-                  playsInline
-                  preload="none"
-                  className="aspect-video w-full object-contain"
-                />
-              </div>
-              {block.caption && (
-                <figcaption
-                  className="px-2 text-center text-xs italic"
-                  style={{ color: "var(--muted)" }}
-                >
-                  {block.caption}
-                </figcaption>
-              )}
-            </figure>
-          );
-        }
-
         return (
           <VideoEmbedFacade
             key={idx}

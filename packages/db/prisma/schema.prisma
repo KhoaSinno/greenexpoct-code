@@ -71,6 +71,7 @@ model Product {
 
   translations     ProductTranslation[]
   tourLinks        TourSceneProduct[]
+  newsLinks        NewsArticleProduct[]
 
   @@index([status, sortOrder])
   @@index([category])
@@ -117,6 +118,7 @@ model TourScene {
 
   translations      TourSceneTranslation[]
   productLinks      TourSceneProduct[]
+  newsLinks         NewsArticleTour[]
 
   @@index([status, sortOrder])
 }
@@ -230,4 +232,103 @@ model MediaJob {
 
   @@index([status, createdAt])
   @@index([entityType, entityId])
+}
+
+model NewsCategory {
+  id           String                    @id @default(cuid())
+  slug         String                    @unique
+  accentColor  String                    @default("#105000")
+  sortOrder    Int                       @default(0)
+  isActive     Boolean                   @default(true)
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+
+  translations NewsCategoryTranslation[]
+  articles     NewsArticle[]
+
+  @@index([isActive, sortOrder])
+}
+
+model NewsCategoryTranslation {
+  id          String       @id @default(cuid())
+  categoryId  String
+  locale      String       // "vi" | "en"
+  name        String
+  description String       @default("")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  category    NewsCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, locale])
+  @@index([locale])
+}
+
+model NewsArticle {
+  id           String                   @id @default(cuid())
+  slug         String                   @unique
+  categoryId   String
+  coverKey     String                   @default("")
+  authorName   String                   @default("Ban tổ chức CANTHO GREEN EXPO")
+  sourceName   String                   @default("")
+  status       PublishStatus            @default(DRAFT)
+  isFeatured   Boolean                  @default(false)
+  isPinned     Boolean                  @default(false)
+  isSponsored  Boolean                  @default(false)
+  publishedAt  DateTime?
+  viewCount    Int                      @default(0)
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+
+  category     NewsCategory             @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  translations NewsArticleTranslation[]
+  productLinks NewsArticleProduct[]
+  tourLinks    NewsArticleTour[]
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([categoryId, status, publishedAt(sort: Desc)])
+  @@index([isFeatured, status, publishedAt(sort: Desc)])
+}
+
+model NewsArticleTranslation {
+  id             String      @id @default(cuid())
+  articleId      String
+  locale         String      // "vi" | "en"
+  title          String
+  excerpt        String      @db.Text
+  content        String      @db.Text
+  seoTitle       String      @default("")
+  seoDescription String      @default("")
+  tags           Json        @default("[]")
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  article        NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, locale])
+  @@index([locale])
+}
+
+model NewsArticleProduct {
+  articleId String
+  productId String
+  sortOrder Int         @default(0)
+
+  article   NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, productId])
+  @@index([productId])
+}
+
+model NewsArticleTour {
+  articleId   String
+  tourSceneId String
+  sortOrder   Int         @default(0)
+
+  article     NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tourScene   TourScene   @relation(fields: [tourSceneId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tourSceneId])
+  @@index([tourSceneId])
 }

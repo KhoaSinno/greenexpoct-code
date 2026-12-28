@@ -99,8 +99,8 @@ export function sanitizeRichText(input: string, cdnBaseUrl?: string): string {
       if (tag === "figure") {
         if (isClosing) return "</figure>";
         const mediaType = getAttr(rawAttrs, "data-media-type");
-        if (mediaType === "image" || mediaType === "video") {
-          return `<figure data-media-type="${mediaType}">`;
+        if (mediaType === "image") {
+          return `<figure data-media-type="image">`;
         }
         return "<figure>";
       }
@@ -125,34 +125,6 @@ export function sanitizeRichText(input: string, cdnBaseUrl?: string): string {
         if (/^\d{1,5}$/.test(width)) attrs.push(`width="${width}"`);
         if (/^\d{1,5}$/.test(height)) attrs.push(`height="${height}"`);
         return `<img ${attrs.join(" ")} />`;
-      }
-
-      if (tag === "video") {
-        if (isClosing) return "</video>";
-        const storageKey = getAttr(rawAttrs, "data-storage-key");
-        const posterKey = getAttr(rawAttrs, "data-poster-key");
-        const rawSrc = getAttr(rawAttrs, "src");
-        const rawPoster = getAttr(rawAttrs, "poster");
-
-        const resolvedSrc = storageKey
-          ? resolveKeyAgainstCdn(storageKey, cdnBase)
-          : rawSrc;
-        if (!isAllowedMediaUrl(resolvedSrc, cdnBase)) return "";
-
-        const resolvedPoster = posterKey
-          ? resolveKeyAgainstCdn(posterKey, cdnBase)
-          : rawPoster;
-
-        const attrs = [
-          `src="${escapeAttr(resolvedSrc)}"`,
-          `controls`,
-          `playsinline`,
-          `preload="none"`,
-        ];
-        if (resolvedPoster && isAllowedMediaUrl(resolvedPoster, cdnBase)) {
-          attrs.push(`poster="${escapeAttr(resolvedPoster)}"`);
-        }
-        return `<video ${attrs.join(" ")}>`;
       }
 
       if (tag === "div") {
@@ -191,12 +163,6 @@ export type RichContentBlock =
       caption: string;
       width?: number;
       height?: number;
-    }
-  | {
-      type: "video";
-      src: string;
-      poster?: string;
-      caption: string;
     }
   | {
       type: "embed";
@@ -242,7 +208,6 @@ export function parseRichBlocks(sanitizedHtml: string): RichContentBlock[] {
         : "";
 
       const imgMatch = /<img\b([^>]*)\/?>/i.exec(snippet);
-      const vidMatch = /<video\b([^>]*)>/i.exec(snippet);
 
       if (imgMatch) {
         const src = getAttr(imgMatch[1], "src");
@@ -256,16 +221,6 @@ export function parseRichBlocks(sanitizedHtml: string): RichContentBlock[] {
             caption,
             width: w,
             height: h,
-          });
-        }
-      } else if (vidMatch) {
-        const src = getAttr(vidMatch[1], "src");
-        if (src) {
-          blocks.push({
-            type: "video",
-            src,
-            poster: getAttr(vidMatch[1], "poster") || undefined,
-            caption,
           });
         }
       }

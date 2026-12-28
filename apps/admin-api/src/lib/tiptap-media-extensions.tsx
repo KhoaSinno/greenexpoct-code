@@ -7,7 +7,7 @@ import {
   ReactNodeViewRenderer,
   type NodeViewProps,
 } from "@tiptap/react";
-import { Trash2, Play, Film } from "lucide-react";
+import { Trash2, Play } from "lucide-react";
 
 export interface ParsedVideoEmbed {
   provider: "youtube" | "vimeo";
@@ -225,147 +225,7 @@ export const FigureImage = Node.create({
 });
 
 /* ============================================================
-   2. R2Video Node (Short MP4/WebM <= 50MB + Auto WebP Poster)
-   ============================================================ */
-function R2VideoView({
-  node,
-  updateAttributes,
-  deleteNode,
-  selected,
-}: NodeViewProps) {
-  const { src, poster, caption } = node.attrs as {
-    src: string;
-    poster: string;
-    caption: string;
-  };
-
-  return (
-    <NodeViewWrapper
-      as="figure"
-      className={`group relative my-3 overflow-hidden rounded-xl border bg-[#0e1912] transition-all duration-200 ${
-        selected
-          ? "border-[#105000] ring-2 ring-[#105000]/20"
-          : "border-[#eadfd1] hover:border-[#dccdba]"
-      }`}
-      data-media-type="video"
-    >
-      <div
-        className="relative"
-        contentEditable={false}
-        onMouseDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <video
-          src={src}
-          poster={poster || undefined}
-          controls
-          playsInline
-          preload="metadata"
-          className="aspect-video w-full bg-black object-contain"
-        />
-        <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-bold text-[#ffcf82] backdrop-blur-xs">
-          <Film className="h-3 w-3" />
-          <span>Video R2</span>
-        </span>
-        <button
-          type="button"
-          onClick={deleteNode}
-          title="Xóa video"
-          className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/65 text-white opacity-0 backdrop-blur-xs transition-all duration-200 hover:bg-red-600 group-hover:opacity-100 cursor-pointer"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
-      </div>
-      <div className="border-t border-[#eadfd1]/70 bg-white px-3 py-1.5">
-        <input
-          type="text"
-          value={caption || ""}
-          onChange={(e) => updateAttributes({ caption: e.target.value })}
-          placeholder="Nhập chú thích video (tùy chọn)..."
-          className="w-full bg-transparent text-center text-xs italic text-[#5e6b60] outline-none placeholder:text-[#a89f93]"
-        />
-      </div>
-    </NodeViewWrapper>
-  );
-}
-
-export const R2Video = Node.create({
-  name: "r2Video",
-  group: "block",
-  atom: true,
-  draggable: false,
-
-  addAttributes() {
-    return {
-      src: { default: "" },
-      storageKey: { default: "" },
-      poster: { default: "" },
-      posterKey: { default: "" },
-      caption: { default: "" },
-    };
-  },
-
-  parseHTML() {
-    return [
-      {
-        tag: 'figure[data-media-type="video"]',
-        getAttrs: (el) => {
-          const dom = el as HTMLElement;
-          const video = dom.querySelector("video");
-          const cap = dom.querySelector("figcaption");
-          if (!video) return false;
-          return {
-            src: video.getAttribute("src") || "",
-            storageKey: video.getAttribute("data-storage-key") || "",
-            poster: video.getAttribute("poster") || "",
-            posterKey: video.getAttribute("data-poster-key") || "",
-            caption: cap?.textContent?.trim() || "",
-          };
-        },
-      },
-    ];
-  },
-
-  renderHTML({ HTMLAttributes }) {
-    const videoAttrs: Record<string, string> = {
-      src: HTMLAttributes.src || "",
-      controls: "controls",
-      playsinline: "playsinline",
-      preload: "none",
-    };
-    if (HTMLAttributes.storageKey) {
-      videoAttrs["data-storage-key"] = HTMLAttributes.storageKey;
-    }
-    if (HTMLAttributes.poster) {
-      videoAttrs.poster = HTMLAttributes.poster;
-    }
-    if (HTMLAttributes.posterKey) {
-      videoAttrs["data-poster-key"] = HTMLAttributes.posterKey;
-    }
-
-    const caption = String(HTMLAttributes.caption || "").trim();
-    if (caption) {
-      return [
-        "figure",
-        mergeAttributes({ "data-media-type": "video" }),
-        ["video", videoAttrs],
-        ["figcaption", {}, caption],
-      ];
-    }
-    return [
-      "figure",
-      mergeAttributes({ "data-media-type": "video" }),
-      ["video", videoAttrs],
-    ];
-  },
-
-  addNodeView() {
-    return ReactNodeViewRenderer(R2VideoView);
-  },
-});
-
-/* ============================================================
-   3. VideoEmbed Node (YouTube / Vimeo Zero-Iframe Facade)
+   2. VideoEmbed Node (YouTube / Vimeo Zero-Iframe Facade)
    ============================================================ */
 function VideoEmbedView({
   node,

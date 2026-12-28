@@ -12,6 +12,7 @@ import {
   Compass,
   Box,
   Sparkles,
+  Newspaper,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/data/site";
 import { getUiCopy } from "@/lib/ui-copy";
@@ -66,11 +67,13 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
     { id: "home", label: copy.nav.home, href: "/#home", icon: Sparkles },
     { id: "tour360", label: copy.nav.tour360, href: "/#tour-360", icon: Compass },
     { id: "products", label: copy.nav.products, href: "/#san-pham-3d", icon: Box },
+    { id: "news", label: copy.nav.news, href: "/tin-tuc", icon: Newspaper },
   ];
 
   const isNavActive = (id: string) => {
     if (pathname.startsWith("/san-pham")) return id === "products";
     if (pathname.startsWith("/trai-nghiem-360")) return id === "tour360";
+    if (pathname.startsWith("/tin-tuc")) return id === "news";
     return activeHash === id;
   };
 

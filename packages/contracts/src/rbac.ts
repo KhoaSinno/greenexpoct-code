@@ -9,6 +9,11 @@ export type Permission =
   | "tours:write"
   | "tours:publish"
   | "tours:delete"
+  | "news:read"
+  | "news:write"
+  | "news:publish"
+  | "news:delete"
+  | "news:categories"
   | "media:upload"
   | "media:read"
   | "media:cleanup"
@@ -27,6 +32,11 @@ const ROLE_PERMISSIONS: Record<AdminRole, ReadonlySet<Permission>> = {
     "tours:write",
     "tours:publish",
     "tours:delete",
+    "news:read",
+    "news:write",
+    "news:publish",
+    "news:delete",
+    "news:categories",
     "media:upload",
     "media:read",
     "media:cleanup",
@@ -44,6 +54,10 @@ const ROLE_PERMISSIONS: Record<AdminRole, ReadonlySet<Permission>> = {
     "tours:write",
     "tours:publish",
     "tours:delete",
+    "news:read",
+    "news:write",
+    "news:publish",
+    "news:delete",
     "media:upload",
     "media:read",
   ]),

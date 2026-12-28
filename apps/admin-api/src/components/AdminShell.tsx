@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Box,
   Compass,
+  Newspaper,
   Cpu,
   Users,
   HardDrive,
@@ -43,6 +44,7 @@ export function AdminShell({ user, children }: AdminShellProps) {
     { href: "/", label: "Tổng quan", icon: LayoutDashboard },
     { href: "/products", label: "Sản phẩm 3D / AR", icon: Box },
     { href: "/tours", label: "Tour 360°", icon: Compass },
+    { href: "/news", label: "Tin tức", icon: Newspaper },
   ];
 
   const systemNav = [

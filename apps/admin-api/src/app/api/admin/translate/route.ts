@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
   // Protect inline images, R2 videos, and YouTube/Vimeo embeds from AI alteration
   const payloadForGemini: Record<string, unknown> = { ...parsed.data.payload };
   const protectedFields: Record<string, string[]> = {};
-  for (const field of ["story", "intro"] as const) {
+  for (const field of ["story", "intro", "content"] as const) {
     const raw = payloadForGemini[field];
     if (typeof raw === "string" && raw.length > 0) {
       const { masked, tokens } = protectMediaHtml(raw);

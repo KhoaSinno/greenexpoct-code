@@ -133,7 +133,7 @@ export const PresignUploadSchema = z.object({
   fileName: z.string().trim().min(1).max(200),
   slug: z.string().trim().min(1).max(80).default("asset"),
   prefix: z.string().trim().max(40).optional(),
-  purpose: z.enum(["model", "raw-3d", "tour-zip", "image", "video", "audio"]),
+  purpose: z.enum(["model", "raw-3d", "tour-zip", "image", "audio"]),
   sizeBytes: z.number().int().positive("Dung lượng file phải lớn hơn 0."),
 });
 
@@ -178,8 +178,58 @@ export const RegisterMediaAssetSchema = z.object({
 });
 
 export const TranslateContentSchema = z.object({
-  entityType: z.enum(["Product", "TourScene"]),
+  entityType: z.enum(["Product", "TourScene", "NewsArticle"]),
   sourceLocale: z.literal("vi").default("vi"),
   targetLocale: z.literal("en").default("en"),
   payload: z.record(z.unknown()),
+});
+
+export const NewsCategoryTranslationInputSchema = z.object({
+  locale: LocaleSchema,
+  name: z.string().trim().min(2).max(80),
+  description: z.string().trim().max(300).default(""),
+});
+
+export const UpsertNewsCategorySchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, "Slug chỉ chứa chữ thường, số và dấu gạch ngang."),
+  accentColor: z.string().trim().max(30).default("#105000"),
+  sortOrder: z.number().int().min(0).max(999).default(0),
+  isActive: z.boolean().default(true),
+  translations: z.array(NewsCategoryTranslationInputSchema).min(1),
+});
+
+export const NewsTranslationInputSchema = z.object({
+  locale: LocaleSchema,
+  title: z.string().trim().min(3).max(200),
+  excerpt: z.string().trim().min(5).max(600),
+  content: z.string().trim().min(10).max(60000),
+  seoTitle: z.string().trim().max(120).default(""),
+  seoDescription: z.string().trim().max(320).default(""),
+  tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
+});
+
+export const UpsertNewsArticleSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(120)
+    .regex(/^[a-z0-9-]+$/, "Slug chỉ chứa chữ thường, số và dấu gạch ngang."),
+  categoryId: z.string().trim().min(1),
+  coverKey: z.string().trim().max(500).default(""),
+  authorName: z.string().trim().max(120).default("Ban tổ chức CANTHO GREEN EXPO"),
+  sourceName: z.string().trim().max(120).default(""),
+  status: PublishStatusSchema.default("DRAFT"),
+  isFeatured: z.boolean().default(false),
+  isPinned: z.boolean().default(false),
+  isSponsored: z.boolean().default(false),
+  publishedAt: z.string().datetime().nullable().optional(),
+  relatedProductIds: z.array(z.string().trim().min(1)).max(8).default([]),
+  relatedTourIds: z.array(z.string().trim().min(1)).max(4).default([]),
+  translations: z.array(NewsTranslationInputSchema).min(1),
 });

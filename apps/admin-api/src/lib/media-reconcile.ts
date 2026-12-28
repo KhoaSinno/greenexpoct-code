@@ -63,7 +63,7 @@ export async function reconcileRichMediaAssets(params: {
 
   // Verify none of the removed keys are referenced elsewhere before marking ORPHAN
   const stillUsed = new Set<string>();
-  const [otherProducts, otherTours] = await Promise.all([
+  const [otherProducts, otherTours, otherNews] = await Promise.all([
     prisma.productTranslation.findMany({
       where: {
         OR: removedCandidates.map((k) => ({ story: { contains: k } })),
@@ -76,11 +76,18 @@ export async function reconcileRichMediaAssets(params: {
       },
       select: { intro: true },
     }),
+    prisma.newsArticleTranslation.findMany({
+      where: {
+        OR: removedCandidates.map((k) => ({ content: { contains: k } })),
+      },
+      select: { content: true },
+    }),
   ]);
 
   const allOtherHtml = [
     ...otherProducts.map((p) => p.story),
     ...otherTours.map((t) => t.intro),
+    ...otherNews.map((n) => n.content),
   ].join("\n");
 
   for (const k of removedCandidates) {

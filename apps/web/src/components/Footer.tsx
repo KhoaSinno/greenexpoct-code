@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Calendar, Clock, MapPin, Compass, Box } from "lucide-react";
+import { Calendar, Clock, MapPin, Compass, Box, Newspaper } from "lucide-react";
 import { SITE_CONFIG } from "@/data/site";
 import type { Locale } from "@greenexpo/contracts/locale";
 import { getUiCopy } from "@/lib/ui-copy";
@@ -97,6 +97,15 @@ export function Footer({ locale = "vi" }: { locale?: Locale }) {
                 >
                   <Box className="h-3.5 w-3.5" />
                   <span>{copy.productsLink}</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/tin-tuc"
+                  className="inline-flex items-center gap-1.5 hover:text-[#FFCF82] transition-colors"
+                >
+                  <Newspaper className="h-3.5 w-3.5" />
+                  <span>{copy.newsLink}</span>
                 </Link>
               </li>
             </ul>

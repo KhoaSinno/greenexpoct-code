@@ -1,5 +1,4 @@
 import { convertImageToWebpWithMeta } from "./image-to-webp";
-import { extractVideoPoster, validateInlineVideoFile } from "./video-poster";
 
 export interface UploadedInlineImage {
   storageKey: string;
@@ -8,19 +7,10 @@ export interface UploadedInlineImage {
   height: number;
 }
 
-export interface UploadedInlineVideo {
-  storageKey: string;
-  publicUrl: string;
-  posterKey: string;
-  posterUrl: string;
-}
-
-async function presignAndPut(params: {
+async function presignAndPutImage(params: {
   file: File;
   slug: string;
   prefix: string;
-  purpose: "image" | "video";
-  kind: "IMAGE" | "VIDEO";
   onProgress?: (pct: number) => void;
 }): Promise<{ storageKey: string; publicUrl: string }> {
   const presignRes = await fetch("/api/admin/upload/presign", {
@@ -30,7 +20,7 @@ async function presignAndPut(params: {
       fileName: params.file.name,
       slug: params.slug || "exhibit",
       prefix: params.prefix,
-      purpose: params.purpose,
+      purpose: "image",
       sizeBytes: params.file.size,
     }),
   });
@@ -68,10 +58,8 @@ async function presignAndPut(params: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       storageKey: presign.storageKey,
-      kind: params.kind,
-      mimeType:
-        params.file.type ||
-        (params.kind === "VIDEO" ? "video/mp4" : "image/webp"),
+      kind: "IMAGE",
+      mimeType: params.file.type || "image/webp",
       sizeBytes: params.file.size,
     }),
   });
@@ -98,12 +86,10 @@ export async function uploadInlineImage(
   );
   onProgress?.(18);
 
-  const uploaded = await presignAndPut({
+  const uploaded = await presignAndPutImage({
     file,
     slug,
     prefix: "inline",
-    purpose: "image",
-    kind: "IMAGE",
     onProgress: (p) => onProgress?.(Math.min(99, 18 + Math.round(p * 0.8))),
   });
   onProgress?.(100);
@@ -112,54 +98,5 @@ export async function uploadInlineImage(
     ...uploaded,
     width,
     height,
-  };
-}
-
-export async function uploadInlineVideo(
-  rawFile: File,
-  slug: string,
-  onProgress?: (pct: number) => void
-): Promise<UploadedInlineVideo> {
-  const err = validateInlineVideoFile(rawFile);
-  if (err) throw new Error(err);
-
-  onProgress?.(5);
-  const { posterFile } = await extractVideoPoster(rawFile, 1280);
-  onProgress?.(14);
-
-  let posterKey = "";
-  let posterUrl = "";
-  if (posterFile) {
-    try {
-      const posterUp = await presignAndPut({
-        file: posterFile,
-        slug,
-        prefix: "vposter",
-        purpose: "image",
-        kind: "IMAGE",
-      });
-      posterKey = posterUp.storageKey;
-      posterUrl = posterUp.publicUrl;
-    } catch {
-      // Poster is optional; video upload still proceeds smoothly.
-    }
-  }
-  onProgress?.(22);
-
-  const videoUp = await presignAndPut({
-    file: rawFile,
-    slug,
-    prefix: "clip",
-    purpose: "video",
-    kind: "VIDEO",
-    onProgress: (p) => onProgress?.(Math.min(99, 22 + Math.round(p * 0.77))),
-  });
-  onProgress?.(100);
-
-  return {
-    storageKey: videoUp.storageKey,
-    publicUrl: videoUp.publicUrl,
-    posterKey,
-    posterUrl,
   };
 }

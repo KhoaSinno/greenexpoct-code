@@ -76,12 +76,45 @@ export async function invalidateCatalogCache(): Promise<void> {
   if (!redis) return;
 
   try {
-    const keys = await redis.keys("ctge:catalog:*");
+    const [catalogKeys, newsKeys] = await Promise.all([
+      redis.keys("ctge:catalog:*"),
+      redis.keys("ctge:news:*"),
+    ]);
+    const keys = [...catalogKeys, ...newsKeys];
     if (keys.length > 0) {
       await redis.del(...keys);
     }
   } catch {
     // Non-fatal
+  }
+}
+
+/**
+ * Buffered Redis view counter for high-traffic viral news articles.
+ * Never blocks SSR and avoids PostgreSQL write storms on QR spikes.
+ */
+export async function incrementNewsViewCount(articleId: string): Promise<void> {
+  const redis = getRedis();
+  if (!redis || !articleId) return;
+  try {
+    const key = `ctge:views:news:${articleId}`;
+    const count = await redis.incr(key);
+    if (count === 1) {
+      await redis.expire(key, 60 * 60 * 24 * 30);
+    }
+  } catch {
+    // Non-fatal
+  }
+}
+
+export async function getBufferedNewsViews(articleId: string): Promise<number> {
+  const redis = getRedis();
+  if (!redis || !articleId) return 0;
+  try {
+    const raw = await redis.get(`ctge:views:news:${articleId}`);
+    return raw ? Number.parseInt(raw, 10) || 0 : 0;
+  } catch {
+    return 0;
   }
 }
 
