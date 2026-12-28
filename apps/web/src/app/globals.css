@@ -452,11 +452,11 @@ body {
 }
 
 .gv-page-enter {
-  animation: gvPageEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gvPageEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .gv-content-fade {
-  animation: gvContentFade 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gvContentFade 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .gv-shimmer {

@@ -12,19 +12,12 @@ interface EdgeTtsPlayerProps {
   locale?: Locale;
 }
 
-type VoiceId =
-  | "vi-VN-HoaiMyNeural"
-  | "vi-VN-NamMinhNeural"
-  | "en-US-AriaNeural";
+type VoiceId = "vi-VN-HoaiMyNeural" | "en-US-AriaNeural";
 
-const VI_VOICES: { id: VoiceId; label: string }[] = [
-  { id: "vi-VN-HoaiMyNeural", label: "Hoài My (Nữ)" },
-  { id: "vi-VN-NamMinhNeural", label: "Nam Minh (Nam)" },
-];
-
-const EN_VOICES: { id: VoiceId; label: string }[] = [
-  { id: "en-US-AriaNeural", label: "English (Aria)" },
-];
+const VOICE_LABELS: Record<VoiceId, string> = {
+  "vi-VN-HoaiMyNeural": "Giọng nữ · Hoài My",
+  "en-US-AriaNeural": "Female · Aria",
+};
 
 export function EdgeTtsPlayer({
   text,
@@ -33,11 +26,10 @@ export function EdgeTtsPlayer({
   locale = "vi",
 }: EdgeTtsPlayerProps) {
   const copy = getUiCopy(locale).tts;
-  const defaultVoice: VoiceId =
+  const voice: VoiceId =
     locale === "en" ? "en-US-AriaNeural" : "vi-VN-HoaiMyNeural";
-  const availableVoices = locale === "en" ? EN_VOICES : VI_VOICES;
+  const defaultVoice = voice;
 
-  const [voice, setVoice] = useState<VoiceId>(defaultVoice);
   const [status, setStatus] = useState<"idle" | "loading" | "playing" | "paused">("idle");
   const [engineUsed, setEngineUsed] = useState<"edge" | "browser">("edge");
   const [errorMsg, setErrorMsg] = useState<string>("");
@@ -45,9 +37,8 @@ export function EdgeTtsPlayer({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const cacheRef = useRef<Record<string, string>>({});
 
-  // Sync voice and stop playback cleanly whenever locale or text changes
+  // Stop playback cleanly whenever locale or text changes
   useEffect(() => {
-    setVoice(defaultVoice);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -101,15 +92,11 @@ export function EdgeTtsPlayer({
       v.lang.toLowerCase().startsWith(langPrefix)
     );
     if (matching.length > 0) {
-      const wantFemale =
-        voice === "vi-VN-HoaiMyNeural" || voice === "en-US-AriaNeural";
       const preferred =
         matching.find((v) =>
-          wantFemale
-            ? /hoaimy|aria|samantha|female|linh|lan|mai|google us english/i.test(
-                v.name
-              )
-            : /namminh|male|an\b/i.test(v.name)
+          /hoaimy|aria|samantha|female|linh|lan|mai|google us english/i.test(
+            v.name
+          )
         ) || matching[0];
       if (preferred) utterance.voice = preferred;
     }
@@ -202,12 +189,6 @@ export function EdgeTtsPlayer({
     }
   };
 
-  const handleVoiceChange = (nextVoice: VoiceId) => {
-    if (nextVoice === voice) return;
-    stopAll();
-    setVoice(nextVoice);
-  };
-
   return (
     <div
       className="rounded-[18px] border p-4"
@@ -274,29 +255,16 @@ export function EdgeTtsPlayer({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <div
-            className="inline-flex rounded-full p-0.5 border"
-            style={{ background: "var(--surface)", borderColor: "var(--line)" }}
+          <span
+            className="inline-flex items-center rounded-full border px-2.5 py-1 text-[11.5px] font-semibold"
+            style={{
+              background: "var(--surface)",
+              borderColor: "var(--line)",
+              color: "var(--muted)",
+            }}
           >
-            {availableVoices.map((v) => {
-              const active = voice === v.id;
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => handleVoiceChange(v.id)}
-                  className="rounded-full px-2.5 py-1 text-[11.5px] font-bold transition-colors cursor-pointer"
-                  style={
-                    active
-                      ? { background: "var(--green)", color: "var(--on-green)" }
-                      : { color: "var(--muted)" }
-                  }
-                >
-                  {v.label}
-                </button>
-              );
-            })}
-          </div>
+            {VOICE_LABELS[voice]}
+          </span>
 
           {(status === "playing" || status === "paused") && (
             <button

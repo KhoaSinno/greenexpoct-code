@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -319,32 +320,35 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
       </header>
 
       {/* QR Modal */}
-      {qrOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-          onClick={() => setQrOpen(false)}
-        >
+      {qrOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            className="gv-fade-scale-in relative w-full max-w-[340px]"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            onClick={() => setQrOpen(false)}
           >
-            <button
-              type="button"
-              onClick={() => setQrOpen(false)}
-              aria-label="Đóng"
-              className="absolute -top-3 -right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border shadow-md cursor-pointer"
-              style={{
-                background: "var(--surface)",
-                borderColor: "var(--line-2)",
-                color: "var(--ink)",
-              }}
+            <div
+              className="gv-fade-scale-in relative w-full max-w-[340px]"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="h-4 w-4" />
-            </button>
-            <QrCodeCard label="QR Code" />
-          </div>
-        </div>
-      )}
+              <button
+                type="button"
+                onClick={() => setQrOpen(false)}
+                aria-label="Đóng"
+                className="absolute -top-3 -right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border shadow-md cursor-pointer"
+                style={{
+                  background: "var(--surface)",
+                  borderColor: "var(--line-2)",
+                  color: "var(--ink)",
+                }}
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <QrCodeCard label="QR Code" />
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 }

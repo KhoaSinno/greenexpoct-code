@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Box,
   Maximize2,
@@ -65,11 +66,17 @@ export function ModelViewerModal({
       .then(() => setScriptReady(true))
       .catch(() => setScriptReady(true));
 
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open, onClose]);
 
   const handleFullscreen = () => {
@@ -91,15 +98,17 @@ export function ModelViewerModal({
     }
   };
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-md"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
     >
       <div
-        className="gv-fade-scale-in gv-ios-glass-floating relative w-full max-w-[680px] rounded-t-[26px] sm:rounded-[26px] border px-5 pt-3 pb-6 max-h-[92vh] overflow-y-auto"
+        className="gv-fade-scale-in gv-ios-glass-floating relative w-full max-w-[680px] rounded-t-[26px] sm:rounded-[26px] border px-5 pt-3 pb-6 max-h-[92dvh] overflow-y-auto"
         style={{
           color: "var(--ink)",
         }}
@@ -242,6 +251,7 @@ export function ModelViewerModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

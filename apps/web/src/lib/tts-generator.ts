@@ -4,8 +4,6 @@ import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 const VOICE_MAP: Record<string, string> = {
   "vi-VN-HoaiMyNeural":
     "Microsoft Server Speech Text to Speech Voice (vi-VN, HoaiMyNeural)",
-  "vi-VN-NamMinhNeural":
-    "Microsoft Server Speech Text to Speech Voice (vi-VN, NamMinhNeural)",
   "en-US-AriaNeural":
     "Microsoft Server Speech Text to Speech Voice (en-US, AriaNeural)",
 };

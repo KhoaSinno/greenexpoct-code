@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Play, ZoomIn, X, Loader2 } from "lucide-react";
 import { parseRichBlocks } from "@/lib/sanitize-html";
 
@@ -239,39 +240,42 @@ export function RichContentRenderer({
       })}
 
       {/* Smooth Backdrop-Blur Lightbox for Inline Images */}
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-md"
-          onClick={() => setLightbox(null)}
-          role="dialog"
-          aria-modal="true"
-        >
+      {lightbox &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            className="gv-fade-scale-in relative max-h-[90dvh] max-w-4xl space-y-3"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/82 p-4 backdrop-blur-md"
+            onClick={() => setLightbox(null)}
+            role="dialog"
+            aria-modal="true"
           >
-            <button
-              type="button"
-              onClick={() => setLightbox(null)}
-              aria-label="Đóng ảnh phóng to"
-              className="absolute -right-2 -top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#1E2A1F] shadow-xl transition-transform hover:scale-105 cursor-pointer"
+            <div
+              className="gv-fade-scale-in relative max-h-[90dvh] max-w-4xl space-y-3"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="h-5 w-5" />
-            </button>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={lightbox.src}
-              alt={lightbox.alt}
-              className="max-h-[82dvh] max-w-full rounded-2xl object-contain shadow-2xl"
-            />
-            {lightbox.caption && (
-              <p className="text-center text-xs font-medium text-white/90">
-                {lightbox.caption}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+              <button
+                type="button"
+                onClick={() => setLightbox(null)}
+                aria-label="Đóng ảnh phóng to"
+                className="absolute -right-2 -top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#1E2A1F] shadow-xl transition-transform hover:scale-105 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={lightbox.src}
+                alt={lightbox.alt}
+                className="max-h-[82dvh] max-w-full rounded-2xl object-contain shadow-2xl"
+              />
+              {lightbox.caption && (
+                <p className="text-center text-xs font-medium text-white/90">
+                  {lightbox.caption}
+                </p>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
