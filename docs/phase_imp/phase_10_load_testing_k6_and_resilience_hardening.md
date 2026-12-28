@@ -214,6 +214,38 @@ Phase 10 is **DONE** when:
 
 ---
 
-### Run #2 — Post-Optimization (Pending)
-> *Re-run `smoke`, `load`, and `spike` after applying the optimizations above and record side-by-side deltas here.*
+### Run #2 — Post-Optimization (Phase 10.1 + Dokploy 3 Replicas)
+- **Date / Time:** `2026-12-28 17:16 – 17:21 (+07:00)`
+- **Target:** `https://canthogreenexpo.com` (Commit `112dc81`)
+- **Infra & Code Changes Applied:**
+  - Dokploy `canthogreenexpo-fe` scaled **1 → 3 replicas** (`1024 MB` RAM limit each) + `DATABASE_URL` `?connection_limit=10&pool_timeout=10`
+  - Two-tier **L1 in-memory (`15s`) + L2 Redis (`1800s`)** singleflight cache in `packages/db/src/redis.ts`
+  - Homepage (`/`) RSC payload slimmed (`162 KB` → `150 KB` raw)
+  - `/api/health` 3s probe cache + `stale-while-revalidate` on `/api/og`, `/news-sitemap.xml`, `/tin-tuc/rss.xml`
+- **Raw Summary JSONs (local):** `tests/load/results/20261228-171616_smoke_summary.json`, `20261228-171702_load_summary.json`, `20261228-171938_spike_summary.json`
+
+#### Summary Metrics (Run #2 vs Run #1 Baseline)
+
+| Stage | Metric | Run #1 (Baseline — 1 Replica) | Run #2 (Phase 10.1 — 3 Replicas) | Delta (Improvement) |
+| :--- | :--- | :---: | :---: | :---: |
+| **1. Smoke** (`8 VU`) | Error Rate / Checks | `0.00%` (360/360) | **`0.00%`** (423/423) | Maintained `100%` |
+| | `p50` / `p95` | `609 ms` / `1.41 s` | **`523 ms`** / **`1.07 s`** | **`-14%`** / **`-24%`** |
+| | 3D Product `p50` / `p95` | `558 ms` / `966 ms` | **`292 ms`** / **`553 ms`** | **`-48%`** / **`-43%`** |
+| **2. Load** (`100 VU`) | Total Reqs / RPS | `3,333` (`23.38/s`) | **`3,812`** (**`26.72/s`**) | **`+14.3%`** |
+| | Error Rate / Checks | `0.00%` (6,501/6,501) | **`0.00%`** (7,428/7,428) | Maintained `100%` |
+| | `p50` / `p95` / `p99` | `1.20 s` / `2.09 s` / `2.57 s` | **`848 ms`** / **`1.13 s`** / **`1.24 s`** | **`-29%`** / **`-46%`** / **`-52%`** |
+| | Worst-case `max` | `3.13 s` | **`1.36 s`** | **`-56.5%`** |
+| | `/api/health` `p95` | `1.17 s` | **`371 ms`** | **`-68.3%`** |
+| **3. Spike** (`300 VU`) | Total Reqs / RPS | `3,217` (`25.44/s`) | **`5,950`** (**`46.94/s`**) | **`+84.5%`** |
+| | Error Rate / Checks | `0.00%` (6,286/6,286) | **`0.00%`** (11,619/11,619) | Maintained `100%` |
+| | `p50` (Median) | `3.95 s` | **`1.75 s`** | **`-55.7%` (2.3× faster)** |
+| | `p95` | `12.63 s` | **`3.33 s`** | **`-73.6%` (3.8× faster)** |
+| | `p99` | `22.36 s` | **`4.29 s`** | **`-80.8%` (5.2× faster)** |
+| | Worst-case `max` | `24.40 s` | **`7.27 s`** | **`-70.2%`** |
+| | `/api/health` `p95` | `11.86 s` | **`2.19 s`** | **`-81.5%`** |
+
+#### Key Takeaway After Run #2
+- Across **9,997 live production requests** in Run #2 (including a sustained 300-VU opening-ceremony QR spike transferring `579 MB` in 2 minutes), the platform achieved **0.00% errors (`100%` checks)** and cut Spike `p99` latency by **80.8%** (`22.36 s` → `4.29 s`) while nearly doubling throughput (`25.44` → `46.94 req/s`).
+- The remaining baseline latency floor (`~255 ms` per round-trip, ~`500–800 ms` total for multi-packet HTML) is now dominated by **physical network distance (Vietnam ↔ OVH North America VPS)**. Enabling **Cloudflare Free Proxy (Orange Cloud)** in front of `canthogreenexpo.com` is the final optional lever to cut Vietnam RTT from `~255 ms` down to `~25 ms` if `> 1,000` simultaneous visitors are expected at opening ceremony.
+
 

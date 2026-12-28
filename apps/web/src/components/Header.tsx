@@ -104,8 +104,18 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
 
   const navItems = [
     { id: "home", label: copy.nav.home, href: "/#home", icon: Sparkles },
-    { id: "tour360", label: copy.nav.tour360, href: "/#tour-360", icon: Compass },
-    { id: "products", label: copy.nav.products, href: "/#san-pham-3d", icon: Box },
+    {
+      id: "tour360",
+      label: copy.nav.tour360,
+      href: "/#tour-360",
+      icon: Compass,
+    },
+    {
+      id: "products",
+      label: copy.nav.products,
+      href: "/#san-pham-3d",
+      icon: Box,
+    },
     { id: "news", label: copy.nav.news, href: "/tin-tuc", icon: Newspaper },
   ];
 
@@ -291,7 +301,10 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
                     className="flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors"
                     style={
                       active
-                        ? { background: "var(--green)", color: "var(--on-green)" }
+                        ? {
+                            background: "var(--green)",
+                            color: "var(--on-green)",
+                          }
                         : { color: "var(--ink)" }
                     }
                   >
@@ -328,7 +341,7 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
             >
               <X className="h-4 w-4" />
             </button>
-            <QrCodeCard label="Mở CANTHO GREEN EXPO trên điện thoại" />
+            <QrCodeCard label="QR Code" />
           </div>
         </div>
       )}

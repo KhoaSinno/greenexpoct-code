@@ -13,7 +13,8 @@
 | **Mô hình 3D (Web & Android AR)** | **`.glb`** (1 file duy nhất, đã gộp texture) | **Bắt buộc** | Hiển thị 3D xoay 360° trên mọi trình duyệt (iPhone, Android, PC) và mở AR trên Android |
 | **Mô hình AR cho iPhone/iPad** | **`.usdz`** (1 file duy nhất) | **Khuyến nghị mạnh** | Mở AR Quick Look trên iPhone/iPad tức thì, giữ chuẩn màu & kích thước thật, không bị đơ Safari |
 | **Ảnh đại diện (Sản phẩm / Khu 360°)** | **`.webp`** hoặc **`.png` / `.jpg`** | **Bắt buộc** | Hiển thị thẻ sản phẩm, ảnh chờ (poster) trước khi tải 3D. *(Hệ thống Admin tự động tối ưu sang WebP)* |
-| **Tour 360°** | **Link Embed HTTPS** *(ưu tiên)* hoặc **Gói HTML5 `.zip`** | **Bắt buộc** | Hiển thị không gian tham quan ảo 360° trực tiếp trong trang triển lãm |
+| **Tour 360°** | **Link Nhúng (Embed URL) HTTPS** | **Bắt buộc** | Hiển thị không gian tham quan ảo 360° trực tiếp trong trang triển lãm (nhanh, ổn định, không nặng hạ tầng) |
+| **Ảnh & Video minh họa trong bài viết** | **Ảnh `.webp` / `.png` / `.jpg`** & **Link YouTube / Vimeo** | **Tùy chọn** | Chèn trực tiếp vào phần mô tả sản phẩm / khu 360°. *(Không gửi file video `.mp4` thô để tránh nặng lưu trữ)* |
 | **Nội dung & Thuyết minh** | **Văn bản Tiếng Việt** (Word / Sheet) | **Bắt buộc** | Hệ thống Admin tự động dịch chuẩn sang Tiếng Anh (AI) và tự tạo giọng đọc MP3 song ngữ VI/EN |
 
 ---
@@ -51,29 +52,15 @@
 
 ## 3. Yêu cầu chi tiết cho Tour 360° (Không gian Triển lãm ảo)
 
-Hệ thống hỗ trợ **2 phương án** (chọn 1 trong 2 tùy công cụ đội dựng 360° đang dùng — **Panoee, 3DVista, Kuula, Matterport, Pano2VR, Krpano**):
+Hệ thống chốt sử dụng duy nhất **Phương án Link Nhúng (Embed URL HTTPS)** từ các nền tảng dựng & host Tour 360° chuyên dụng (**Panoee, Kuula, 3DVista Cloud, Matterport**...) để đảm bảo tốc độ tải nhanh, sắc nét và không gây nặng dung lượng hạ tầng:
 
-### Phương án A — Gửi Link Nhúng (Embed URL) *(Khuyến nghị ưu tiên — Nhanh & Ổn định nhất)*
-Áp dụng khi đơn vị quay dựng đã có tài khoản hosting trên **Panoee / Kuula / 3DVista Cloud / Matterport**:
-- Chỉ cần cung cấp **đường dẫn HTTPS công khai** (VD: `https://tour.panoee.net/ten-khu-vuc`).
-- **Yêu cầu cấu hình trên nền tảng 360°:**
-  - Bật chế độ **Public** và cho phép nhúng `<iframe>` trên domain `https://canthogreenexpo.com` (không khóa `X-Frame-Options: DENY`).
-  - Tắt thanh quảng cáo / watermark thừa của bên thứ 3 nếu có gói Pro.
-  - Bật chế độ **Auto-load / Multi-resolution tiles** để điện thoại tải nhanh từng mảnh ảnh siêu nét mà không ngốn RAM.
-  - Nếu tour có hotspot văn bản/biển chỉ dẫn bên trong, ưu tiên gọn gàng hoặc song ngữ **Việt – Anh** (vì có khách quốc tế).
-
-### Phương án B — Bàn giao Gói HTML5 Web Package (`.zip`) *(Tự host trên Cloudflare R2 của dự án)*
-Áp dụng khi muốn **chủ động 100% hạ tầng, không phụ thuộc server ngoài** (từ **3DVista, Pano2VR, Krpano, Panoee Export**):
-- Xuất ở định dạng **HTML5 / Web Export**, nén thành **1 file `.zip`** cho mỗi khu vực.
-- **Cấu trúc bắt buộc bên trong file `.zip`:**
-  - File **`index.html`** nằm ngay ở thư mục gốc của file `.zip` (hoặc tối đa trong 1 thư mục con duy nhất).
-  - Toàn bộ đường dẫn tài nguyên bên trong (`js/`, `css/`, `tiles/`, `media/`) phải là **đường dẫn tương đối** (không hardcode `http://localhost` hay domain riêng).
-  - Không chứa file thực thi server (`.php`, `.exe`, `.sh`).
-- **Chuẩn ảnh Panorama bên trong gói:**
-  - Chụp/render ảnh gốc **8K – 12K** (tỷ lệ `2:1`, Equirectangular), **nhưng khi xuất Web bắt buộc bật Multi-Resolution Tiling** (chia ô vuông theo mức zoom) ở định dạng **`.webp` hoặc `.jpg` chất lượng 80–85%**.
-  - **Không** xuất 1 file ảnh Panorama đơn lẻ 50–100 MB (sẽ làm iPhone crash vì tràn bộ nhớ GPU).
-  - Tổng dung lượng gói `.zip` khuyến nghị: **`30 – 150 MB` / khu vực** *(tối đa `300 MB`)*.
-  - Ảnh tĩnh / video nhúng trong tour (nếu có): video nén `.mp4` (H.264, `≤ 1080p`, bitrate vừa phải).
+- **Đầu vào bàn giao:** Cung cấp **đường dẫn HTTPS công khai** cho từng khu vực (VD: `https://tour.panoee.net/ten-khu-vuc`).
+- **Yêu cầu cấu hình bắt buộc trên nền tảng 360°:**
+  - Bật chế độ **Public** và cho phép nhúng `<iframe>` trên domain `https://canthogreenexpo.com` (không khóa `X-Frame-Options: DENY` hay giới hạn referrer chặn domain).
+  - Bật chế độ **Multi-Resolution Tiling** (tải từng mảnh ảnh độ phân giải cao theo góc nhìn) để khách xem bằng điện thoại 4G/5G vẫn cực nét mà không ngốn RAM hay văng Safari.
+  - Tắt thanh quảng cáo / watermark thừa của bên thứ 3 (nếu có gói Pro) để giữ giao diện triển lãm trang trọng.
+  - Nếu trong tour có hotspot chữ / biển chỉ dẫn, ưu tiên trình bày gọn gàng hoặc song ngữ **Việt – Anh** (phục vụ khách tham quan và đại biểu quốc tế).
+  - Đảm bảo **gói hosting của nền tảng 360° còn hạn và đủ băng thông** trong suốt thời gian diễn ra sự kiện triển lãm.
 
 ---
 
@@ -92,7 +79,7 @@ Với mỗi sản phẩm hoặc khu vực 360°, chỉ cần chuẩn bị **Ti�
 4. **Đơn vị sản xuất / Chủ thể** & **Chứng nhận** *(VD: OCOP 4 sao, VietGAP — nếu có)*
 5. **Kích thước thực tế** *(VD: `35 cm × 35 cm × 45 cm`)*
 6. **Mô tả ngắn** *(1–2 câu súc tích hiển thị ngoài thẻ)*
-7. **Câu chuyện sản phẩm** *(1–2 đoạn ngắn giới thiệu giá trị, chất liệu, quy trình xanh)*
+7. **Câu chuyện sản phẩm / Giới thiệu chi tiết** *(1–2 đoạn ngắn giới thiệu giá trị, chất liệu, quy trình xanh; có thể gửi kèm ảnh minh họa và link video YouTube/Vimeo để chèn trong bài)*
 8. **Kịch bản thuyết minh** *(~60–120 từ, văn phong tự nhiên để đọc thành tiếng trong 30–60 giây)*
 
 ---
@@ -114,10 +101,9 @@ BAN_GIAO_TAI_NGUYEN_EXPO_2027/
 │       ├── den-may-tre-dan.usdz
 │       └── poster.jpg
 ├── 02_tour-360/
-│   ├── links-tour-360.txt                         # Nếu dùng Phương án A (Link Embed)
-│   ├── khu-01-khong-gian-xanh.zip                 # Nếu dùng Phương án B (Gói HTML5)
+│   ├── links-tour-360.txt                         # Danh sách Link Embed HTTPS từng khu vực
 │   └── khu-01-thumbnail.jpg                       # Ảnh đại diện khu vực
-└── 03_noi-dung-san-pham.xlsx                      # Bảng thông tin & kịch bản thuyết minh (VI)
+└── 03_noi-dung-san-pham.xlsx                      # Bảng thông tin, link YouTube/Vimeo & kịch bản thuyết minh (VI)
 ```
 
 ---
@@ -127,5 +113,5 @@ BAN_GIAO_TAI_NGUYEN_EXPO_2027/
 - [ ] Mỗi sản phẩm có đủ **`.glb`** (đã test mở ngon trên `modelviewer.dev/editor`) và **`.usdz`** (đã test mở AR trên iPhone nếu có).
 - [ ] Mô hình đúng kích thước thật (`1 unit = 1m`), đáy chạm sàn (`Y = 0`), mặt chính hướng `+Z`.
 - [ ] Dung lượng `.glb` nằm trong khoảng `5 – 15 MB`, không bị thiếu texture hoặc đen bề mặt.
-- [ ] Mỗi khu Tour 360° có **Link Embed HTTPS** (mở được trong `iframe`) **hoặc** gói **HTML5 `.zip`** có sẵn `index.html` ở gốc và đã chia tiles multi-resolution.
-- [ ] Mỗi sản phẩm và khu 360° đều có **1 ảnh đại diện rõ nét** + **nội dung Tiếng Việt** đi kèm.
+- [ ] Mỗi khu Tour 360° có **Link Embed HTTPS** đã bật Public, cho phép nhúng `iframe` vào `https://canthogreenexpo.com` và bật Multi-Resolution Tiling.
+- [ ] Mỗi sản phẩm và khu 360° đều có **1 ảnh đại diện rõ nét** + **nội dung Tiếng Việt** đi kèm *(nếu có video minh họa thì gửi link YouTube / Vimeo, không gửi file video thô)*.

@@ -74,14 +74,32 @@ export const UI_COPY = {
       desc: "Chọn bất kỳ sản phẩm nào để xem chi tiết thông tin, xoay mô hình 3D siêu nét và đặt thực tế tăng cường (AR) trên điện thoại.",
       showing: (shown: number, total: number) =>
         `Hiển thị ${shown} / ${total} sản phẩm 3D`,
-      searchPlaceholder: "Tìm sản phẩm 3D Cần Thơ theo tên, địa phương, danh mục...",
-      empty: (q: string) => `Không tìm thấy sản phẩm phù hợp với từ khóa "${q}".`,
+      searchPlaceholder:
+        "Tìm sản phẩm 3D Cần Thơ theo tên, địa phương, danh mục...",
+      empty: (q: string) =>
+        `Không tìm thấy sản phẩm phù hợp với từ khóa "${q}".`,
       categories: [
         { id: "all" as const, label: "Tất cả sản phẩm" },
-        { id: "agri" as const, label: "Nông nghiệp xanh", dotColor: "var(--orn)" },
-        { id: "eco" as const, label: "Sinh thái & Làng hoa", dotColor: "var(--forest)" },
-        { id: "craft" as const, label: "Trà đạo & Mỹ nghệ", dotColor: "var(--craft)" },
-        { id: "heritage" as const, label: "Di sản Tây Đô", dotColor: "var(--agri)" },
+        {
+          id: "agri" as const,
+          label: "Nông nghiệp xanh",
+          dotColor: "var(--orn)",
+        },
+        {
+          id: "eco" as const,
+          label: "Sinh thái & Làng hoa",
+          dotColor: "var(--forest)",
+        },
+        {
+          id: "craft" as const,
+          label: "Trà đạo & Mỹ nghệ",
+          dotColor: "var(--craft)",
+        },
+        {
+          id: "heritage" as const,
+          label: "Di sản Tây Đô",
+          dotColor: "var(--agri)",
+        },
       ],
       audioBadge: "Thuyết minh",
       view3d: "Xem 3D",
@@ -139,7 +157,7 @@ export const UI_COPY = {
     },
     qr: {
       defaultLabel: "Mở trên điện thoại",
-      desc: "Quét mã bằng camera iPhone hoặc Android để mở nhanh mô hình 3D & đặt AR trực tiếp.",
+      desc: "Quét mã bằng camera smartphone.",
       download: "Tải mã QR",
     },
     footer: {
@@ -147,7 +165,8 @@ export const UI_COPY = {
       desc: "Không gian trải nghiệm số kết nối di sản sông nước, thủ công mỹ nghệ và nông sản xanh của Thành phố Cần Thơ tới khách tham quan toàn cầu.",
       visitTitle: "Thông tin tham quan",
       eventDates: "19/03 – 26/09/2027",
-      venue: "Trung tâm Xúc tiến Đầu tư – Thương mại & Hội chợ Triển lãm Cần Thơ",
+      venue:
+        "Trung tâm Xúc tiến Đầu tư – Thương mại & Hội chợ Triển lãm Cần Thơ",
       hours: "08:30 – 21:00 hằng ngày (Mở cửa trực tuyến 24/7)",
       exploreTitle: "Khám phá nhanh",
       homeLink: "Trang chủ CANTHO GREEN EXPO",
@@ -257,14 +276,31 @@ export const UI_COPY = {
       desc: "Select any exhibit to inspect details, rotate high-fidelity 3D models, and preview them in real-world Augmented Reality (AR) on mobile.",
       showing: (shown: number, total: number) =>
         `Showing ${shown} / ${total} 3D exhibits`,
-      searchPlaceholder: "Search Can Tho 3D exhibits by name, origin, category...",
+      searchPlaceholder:
+        "Search Can Tho 3D exhibits by name, origin, category...",
       empty: (q: string) => `No exhibits matched "${q}".`,
       categories: [
         { id: "all" as const, label: "All Exhibits" },
-        { id: "agri" as const, label: "Green Agriculture", dotColor: "var(--orn)" },
-        { id: "eco" as const, label: "Eco & Floriculture", dotColor: "var(--forest)" },
-        { id: "craft" as const, label: "Tea Culture & Crafts", dotColor: "var(--craft)" },
-        { id: "heritage" as const, label: "Tay Do Heritage", dotColor: "var(--agri)" },
+        {
+          id: "agri" as const,
+          label: "Green Agriculture",
+          dotColor: "var(--orn)",
+        },
+        {
+          id: "eco" as const,
+          label: "Eco & Floriculture",
+          dotColor: "var(--forest)",
+        },
+        {
+          id: "craft" as const,
+          label: "Tea Culture & Crafts",
+          dotColor: "var(--craft)",
+        },
+        {
+          id: "heritage" as const,
+          label: "Tay Do Heritage",
+          dotColor: "var(--agri)",
+        },
       ],
       audioBadge: "Audio Guide",
       view3d: "View 3D",
