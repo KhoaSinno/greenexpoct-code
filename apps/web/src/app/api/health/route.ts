@@ -1,57 +1,51 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured, prismaReadOnly } from "@greenexpo/db";
 import { getRedis, isRedisConfigured } from "@greenexpo/db/redis";
-import { getActiveStorageDriver } from "@greenexpo/storage";
 
 let cachedHealth: {
-  payload: {
-    ok: boolean;
-    service: string;
-    db: string;
-    redis: string;
-    storage: string;
-  };
+  ok: boolean;
   expiresAt: number;
 } | null = null;
 
 export async function GET() {
   const now = Date.now();
   if (cachedHealth && now < cachedHealth.expiresAt) {
-    return NextResponse.json(cachedHealth.payload, {
-      headers: { "Cache-Control": "no-store" },
-    });
+    return NextResponse.json(
+      { ok: cachedHealth.ok },
+      {
+        status: cachedHealth.ok ? 200 : 503,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
   }
 
-  let dbStatus = "unconfigured";
+  let dbOk = true;
   if (isDatabaseConfigured()) {
     try {
       await prismaReadOnly.$queryRaw`SELECT 1`;
-      dbStatus = "ok";
     } catch {
-      dbStatus = "error";
+      dbOk = false;
     }
   }
 
-  let redisStatus = "unconfigured";
+  let redisOk = true;
   if (isRedisConfigured()) {
     try {
       const pong = await getRedis()?.ping();
-      redisStatus = pong === "PONG" ? "ok" : "error";
+      redisOk = pong === "PONG";
     } catch {
-      redisStatus = "error";
+      redisOk = false;
     }
   }
 
-  const payload = {
-    ok: dbStatus !== "error" && redisStatus !== "error",
-    service: "web",
-    db: dbStatus,
-    redis: redisStatus,
-    storage: getActiveStorageDriver(),
-  };
+  const ok = dbOk && redisOk;
+  cachedHealth = { ok, expiresAt: now + 3000 };
 
-  cachedHealth = { payload, expiresAt: now + 3000 };
-  return NextResponse.json(payload, {
-    headers: { "Cache-Control": "no-store" },
-  });
+  return NextResponse.json(
+    { ok },
+    {
+      status: ok ? 200 : 503,
+      headers: { "Cache-Control": "no-store" },
+    }
+  );
 }

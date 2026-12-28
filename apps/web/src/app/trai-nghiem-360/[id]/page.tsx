@@ -10,7 +10,7 @@ import {
   getPublishedTourScenes,
 } from "@/lib/catalog";
 import { getRequestLocale } from "@/lib/i18n";
-import { SITE_URL, buildAlternates, buildOgImageUrl } from "@/lib/seo";
+import { SITE_URL, buildAlternates, buildOgImageUrl, safeJsonLd } from "@/lib/seo";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -106,7 +106,7 @@ export default async function Tour360DetailPage({ params }: PageProps) {
     <div className="flex min-h-[100dvh] flex-col">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(tourJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(tourJsonLd) }}
       />
       <Header locale={locale} />
       <Tour360DetailView

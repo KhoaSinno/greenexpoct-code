@@ -11,7 +11,7 @@ import {
 } from "@/lib/news";
 import { getRequestLocale } from "@/lib/i18n";
 import { getUiCopy } from "@/lib/ui-copy";
-import { SITE_URL, buildAlternates, buildOgImageUrl } from "@/lib/seo";
+import { SITE_URL, buildAlternates, buildOgImageUrl, safeJsonLd } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -102,7 +102,7 @@ export default async function NewsCategoryPage({
     <div className="flex min-h-[100dvh] flex-col">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <Header locale={locale} />
       <main className="gv-wrap flex-1 py-8 md:py-10 space-y-7">

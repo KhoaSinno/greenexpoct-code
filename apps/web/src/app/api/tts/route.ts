@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { buffer, engine } = await synthesizeEdgeTtsBuffer(
+    const { buffer } = await synthesizeEdgeTtsBuffer(
       rawText,
       requestedVoice
     );
@@ -47,7 +47,6 @@ export async function POST(req: NextRequest) {
       headers: {
         "Content-Type": "audio/mpeg",
         "Content-Length": String(buffer.length),
-        "X-TTS-Engine": engine,
         "Cache-Control": "public, max-age=86400",
       },
     });

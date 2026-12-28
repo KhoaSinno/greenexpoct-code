@@ -104,9 +104,9 @@ export function sanitizeRichText(
   const isSponsored = Boolean(opts.isSponsored);
 
   const withoutDangerousBlocks = input
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, "")
-    .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, "");
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style|iframe|svg|math|object|embed|template|form|noscript)\b[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(script|style|iframe|svg|math|object|embed|template|form|noscript)\b[^>]*\/?>/gi, "");
 
   return withoutDangerousBlocks.replace(
     /<\/?([a-zA-Z0-9]+)(\s[^>]*)?\/?>/g,
@@ -121,7 +121,7 @@ export function sanitizeRichText(
 
       if (tag === "a") {
         if (isClosing) return "</a>";
-        const href = getAttr(rawAttrs, "href");
+        const href = getAttr(rawAttrs, "href").replace(/[\u0000-\u001F\u007F]/g, "");
         if (!href || !/^(\/|https?:\/\/)/i.test(href) || href.startsWith("//")) {
           return "";
         }

@@ -14,7 +14,7 @@ import {
 } from "@/lib/catalog";
 import { getHomepageFeaturedNews } from "@/lib/news";
 import { getRequestLocale } from "@/lib/i18n";
-import { SITE_URL, buildAlternates } from "@/lib/seo";
+import { SITE_URL, buildAlternates, safeJsonLd } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -85,7 +85,7 @@ export default async function HomePage() {
     <div className="flex min-h-[100dvh] flex-col">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(eventJsonLd) }}
       />
       <Header locale={locale} />
       <main className="flex-1">

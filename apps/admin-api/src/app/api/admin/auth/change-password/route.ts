@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { ChangeOwnPasswordSchema } from "@greenexpo/contracts/schemas";
 import { prisma } from "@greenexpo/db";
-import { setAdminTokenVersion } from "@greenexpo/db/redis";
+import { checkDistributedRateLimit, setAdminTokenVersion } from "@greenexpo/db/redis";
 import {
   attachAdminSessionCookie,
   getAdminSession,
+  getClientIp,
   signAdminToken,
   verifyCsrf,
   writeAuditLog,
@@ -20,6 +21,21 @@ export async function POST(req: NextRequest) {
   const session = await getAdminSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const rl = await checkDistributedRateLimit({
+    bucket: "admin-change-password",
+    identifier: `${session.sub}:${getClientIp(req)}`,
+    maxRequests: 5,
+    windowSeconds: 15 * 60,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        error: `Quá nhiều lần thử đổi mật khẩu. Vui lòng thử lại sau ${rl.retryAfterSeconds} giây.`,
+      },
+      { status: 429 }
+    );
   }
 
   const parsed = ChangeOwnPasswordSchema.safeParse(

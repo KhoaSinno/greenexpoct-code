@@ -1,38 +1,30 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured, prisma } from "@greenexpo/db";
 import { getRedis, isRedisConfigured } from "@greenexpo/db/redis";
-import { getActiveStorageDriver } from "@greenexpo/storage";
 
 export async function GET() {
-  let dbStatus = "unconfigured";
+  let dbOk = true;
   if (isDatabaseConfigured()) {
     try {
       await prisma.$queryRaw`SELECT 1`;
-      dbStatus = "ok";
     } catch {
-      dbStatus = "error";
+      dbOk = false;
     }
   }
 
-  let redisStatus = "unconfigured";
+  let redisOk = true;
   if (isRedisConfigured()) {
     try {
       const pong = await getRedis()?.ping();
-      redisStatus = pong === "PONG" ? "ok" : "error";
+      redisOk = pong === "PONG";
     } catch {
-      redisStatus = "error";
+      redisOk = false;
     }
   }
 
-  const ok = dbStatus !== "error" && redisStatus !== "error";
+  const ok = dbOk && redisOk;
   return NextResponse.json(
-    {
-      ok,
-      service: "admin-api",
-      db: dbStatus,
-      redis: redisStatus,
-      storage: getActiveStorageDriver(),
-    },
-    { status: ok ? 200 : 503 }
+    { ok },
+    { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } }
   );
 }

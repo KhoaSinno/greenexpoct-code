@@ -5,7 +5,7 @@ import { Footer } from "@/components/Footer";
 import { NewsArticleDetailView } from "@/components/NewsArticleDetailView";
 import { getPublishedNewsBySlug } from "@/lib/news";
 import { getRequestLocale } from "@/lib/i18n";
-import { SITE_URL, buildAlternates, buildOgImageUrl } from "@/lib/seo";
+import { SITE_URL, buildAlternates, buildOgImageUrl, safeJsonLd } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -134,7 +134,7 @@ export default async function NewsArticlePage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([newsArticleJsonLd, breadcrumbJsonLd]),
+          __html: safeJsonLd([newsArticleJsonLd, breadcrumbJsonLd]),
         }}
       />
       <Header locale={locale} />
