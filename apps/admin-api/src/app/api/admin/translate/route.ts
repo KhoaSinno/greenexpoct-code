@@ -10,7 +10,7 @@ Translate ONLY the exact meaning of each field in the provided Vietnamese JSON o
 Strict rules (NEVER violate):
 1. STRICT FAITHFULNESS (NO HALLUCINATION): Translate every sentence accurately according to its actual Vietnamese meaning. NEVER invent new facts, NEVER replace the user's text with generic Can Tho / exhibition marketing copy, and NEVER change the topic even if the input looks like test text or unrelated content.
 2. PRESERVE EMPTY FIELDS: If a field in the input JSON is "" (empty string) or [] (empty array), you MUST return "" or [] unchanged. NEVER fabricate producer names, certifications, or traceability steps.
-3. PRESERVE HTML TAGS & MEDIA TOKENS: If a string contains HTML markup (<p>, <strong>, <em>, <ul>, <ol>, <li>, <h3>, <figure>, <figcaption>) or placeholder tokens like [[MEDIA_0]], [[MEDIA_1]], you MUST keep every HTML tag and [[MEDIA_N]] token verbatim in its exact position while translating ONLY the human-readable Vietnamese text (including text inside <figcaption>).
+3. PRESERVE HTML TAGS & MEDIA TOKENS: If a string contains HTML markup (<p>, <strong>, <em>, <ul>, <ol>, <li>, <h2>, <h3>, <blockquote>, <a href="...">, <figure>, <figcaption>) or placeholder tokens like [[MEDIA_0]], [[MEDIA_1]], you MUST keep every HTML tag, href URL, and [[MEDIA_N]] token verbatim in its exact position while translating ONLY the human-readable Vietnamese text (including anchor text and <figcaption>).
 4. PROPER NOUNS: Keep Vietnamese proper nouns clean without diacritics when appropriate (Can Tho, Cai Rang, Phong Dien, Binh Thuy, Ninh Kieu, Tay Do, Hau River, VietGAP, OCOP, FSC).
 5. FORMAT: Keep the exact same JSON keys and array lengths as the input. Return ONLY valid JSON (no markdown fences, no commentary).`;
 

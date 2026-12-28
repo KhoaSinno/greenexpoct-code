@@ -15,6 +15,7 @@
     "@greenexpo/contracts": "workspace:*",
     "@greenexpo/db": "workspace:*",
     "@greenexpo/storage": "workspace:*",
+    "@tiptap/extension-link": "2.11.5",
     "@tiptap/pm": "^2.11.5",
     "@tiptap/react": "^2.11.5",
     "@tiptap/starter-kit": "^2.11.5",

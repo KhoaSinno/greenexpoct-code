@@ -3,12 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import LinkExtension from "@tiptap/extension-link";
 import {
   Bold,
   Italic,
   List,
   ListOrdered,
+  Heading2,
   Heading3,
+  Quote,
+  Link2,
+  Unlink,
   Undo2,
   Redo2,
   RemoveFormatting,
@@ -50,6 +55,8 @@ export function RichTextEditor({
   const [embedOpen, setEmbedOpen] = useState(false);
   const [embedUrl, setEmbedUrl] = useState("");
   const [embedTitle, setEmbedTitle] = useState("");
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
   const [draggingOver, setDraggingOver] = useState(false);
 
   const parsedEmbed = parseVideoEmbedUrl(embedUrl);
@@ -111,14 +118,49 @@ export function RichTextEditor({
     toast.success("Đã nhúng video vào mô tả.");
   }
 
+  function handleApplyLink() {
+    if (!editor) return;
+    const raw = linkUrl.trim();
+    if (!raw) {
+      editor.chain().focus().unsetLink().run();
+      setLinkOpen(false);
+      return;
+    }
+    if (!/^(https?:\/\/|\/)/i.test(raw)) {
+      toast.error("Liên kết phải bắt đầu bằng https://, http:// hoặc / (link nội bộ).");
+      return;
+    }
+    editor
+      .chain()
+      .focus()
+      .extendMarkRange("link")
+      .setLink({ href: raw })
+      .run();
+    setLinkUrl("");
+    setLinkOpen(false);
+    toast.success("Đã chèn liên kết.");
+  }
+
   const editor = useEditor({
-    extensions: [StarterKit, FigureImage, VideoEmbed],
+    extensions: [
+      StarterKit,
+      LinkExtension.configure({
+        openOnClick: false,
+        autolink: true,
+        protocols: ["http", "https"],
+        HTMLAttributes: {
+          class: "text-[#105000] underline underline-offset-2 font-semibold",
+        },
+      }),
+      FigureImage,
+      VideoEmbed,
+    ],
     content: value || "",
     immediatelyRender: false,
     editorProps: {
       attributes: {
         class:
-          "prose prose-sm max-w-none px-3.5 py-2.5 text-sm text-[#1e2a1f] outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h3]:text-base [&_h3]:font-bold [&_p]:my-1.5",
+          "prose prose-sm max-w-none px-3.5 py-2.5 text-sm text-[#1e2a1f] outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h2]:text-lg [&_h2]:font-extrabold [&_h2]:mt-4 [&_h3]:text-base [&_h3]:font-bold [&_h3]:mt-3 [&_blockquote]:border-l-4 [&_blockquote]:border-[#105000] [&_blockquote]:bg-[#faf4ee] [&_blockquote]:pl-3.5 [&_blockquote]:py-2 [&_blockquote]:my-2.5 [&_blockquote]:italic [&_p]:my-1.5",
         style: `min-height: ${minHeight}`,
       },
       handlePaste: (_view, event) => {
@@ -233,13 +275,54 @@ export function RichTextEditor({
         <button
           type="button"
           onClick={() =>
+            editor.chain().focus().toggleHeading({ level: 2 }).run()
+          }
+          className={btn(editor.isActive("heading", { level: 2 }))}
+          title="Tiêu đề mục (H2 — tạo Mục lục tự động)"
+        >
+          <Heading2 className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() =>
             editor.chain().focus().toggleHeading({ level: 3 }).run()
           }
           className={btn(editor.isActive("heading", { level: 3 }))}
-          title="Tiêu đề phụ"
+          title="Tiêu đề phụ (H3)"
         >
           <Heading3 className="h-3.5 w-3.5" />
         </button>
+        <button
+          type="button"
+          onClick={() => editor.chain().focus().toggleBlockquote().run()}
+          className={btn(editor.isActive("blockquote"))}
+          title="Trích dẫn chuyên gia / nguồn tin"
+        >
+          <Quote className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const existing = editor.getAttributes("link").href || "";
+            setLinkUrl(existing);
+            setEmbedOpen(false);
+            setLinkOpen((v) => !v);
+          }}
+          className={btn(editor.isActive("link") || linkOpen)}
+          title="Chèn liên kết nội bộ / dẫn nguồn"
+        >
+          <Link2 className="h-3.5 w-3.5" />
+        </button>
+        {editor.isActive("link") && (
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().unsetLink().run()}
+            className={btn(false)}
+            title="Gỡ liên kết"
+          >
+            <Unlink className="h-3.5 w-3.5" />
+          </button>
+        )}
         <span className="mx-0.5 h-4 w-px bg-[#dccdba]" />
         <button
           type="button"
@@ -331,6 +414,47 @@ export function RichTextEditor({
             <span className="w-8 text-right font-mono text-[11px] font-bold">
               {uploading.pct}%
             </span>
+          </div>
+        </div>
+      )}
+
+      {/* Smooth Animated Inline Popover for Links */}
+      {linkOpen && (
+        <div className="border-b border-[#eadfd1] bg-[#faf4ee]/90 p-3 space-y-2 transition-all duration-200">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[#105000]">
+              Chèn liên kết (Nội bộ / Dẫn nguồn)
+            </span>
+            <button
+              type="button"
+              onClick={() => setLinkOpen(false)}
+              className="rounded-lg p-1 text-[#5e6b60] hover:bg-[#eadfd1] cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="text"
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleApplyLink();
+                }
+              }}
+              placeholder="VD: /san-pham/ten-san-pham hoặc https://..."
+              className="flex-1 min-w-[200px] rounded-lg border border-[#dccdba] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#105000]"
+            />
+            <button
+              type="button"
+              onClick={handleApplyLink}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#105000] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0a3a14] cursor-pointer"
+            >
+              <Check className="h-3.5 w-3.5" />
+              <span>Áp dụng</span>
+            </button>
           </div>
         </div>
       )}

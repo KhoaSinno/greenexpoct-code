@@ -4,10 +4,7 @@ import { Footer } from "@/components/Footer";
 import { NewsPortalView } from "@/components/NewsPortalView";
 import { getNewsPortalData } from "@/lib/news";
 import { getRequestLocale } from "@/lib/i18n";
-
-const SITE_URL = (
-  process.env.SITE_URL || "https://canthogreenexpo.com"
-).replace(/\/+$/, "");
+import { SITE_URL, buildAlternates, buildOgImageUrl } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getRequestLocale();
@@ -23,13 +20,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: `${SITE_URL}/tin-tuc` },
+    alternates: buildAlternates("/tin-tuc"),
     openGraph: {
       title,
       description,
       type: "website",
       url: `${SITE_URL}/tin-tuc`,
       siteName: "CANTHO GREEN EXPO 2027",
+      images: [
+        {
+          url: buildOgImageUrl({ title, category: "Tin tức & Sự kiện" }),
+          width: 1200,
+          height: 630,
+        },
+      ],
     },
   };
 }

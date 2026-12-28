@@ -8,10 +8,23 @@ const SIMPLE_ALLOWED_TAGS = new Set([
   "ul",
   "ol",
   "li",
+  "h2",
   "h3",
   "h4",
+  "blockquote",
   "figcaption",
 ]);
+
+export interface TocItem {
+  id: string;
+  text: string;
+  level: 2 | 3;
+}
+
+export interface SanitizeOptions {
+  cdnBaseUrl?: string;
+  isSponsored?: boolean;
+}
 
 function escapeAttr(val: string): string {
   return val
@@ -68,17 +81,27 @@ function isAllowedMediaUrl(url: string, cdnBase: string): boolean {
  * - Validates every <img>/<video> URL against MEDIA_CDN_BASE_URL.
  * - Validates YouTube/Vimeo embed IDs via strict regex (zero raw <iframe> tags).
  */
-export function sanitizeRichText(input: string, cdnBaseUrl?: string): string {
+export function sanitizeRichText(
+  input: string,
+  cdnOrOptions?: string | SanitizeOptions
+): string {
   if (!input) return "";
 
+  const opts: SanitizeOptions =
+    typeof cdnOrOptions === "string"
+      ? { cdnBaseUrl: cdnOrOptions }
+      : (cdnOrOptions ?? {});
+
   const cdnBase = (
-    cdnBaseUrl ||
+    opts.cdnBaseUrl ||
     process.env.MEDIA_CDN_BASE_URL ||
     process.env.R2_PUBLIC_URL ||
     ""
   )
     .trim()
     .replace(/\/+$/, "");
+
+  const isSponsored = Boolean(opts.isSponsored);
 
   const withoutDangerousBlocks = input
     .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
@@ -94,6 +117,24 @@ export function sanitizeRichText(input: string, cdnBaseUrl?: string): string {
       if (SIMPLE_ALLOWED_TAGS.has(tag)) {
         if (tag === "br") return "<br />";
         return isClosing ? `</${tag}>` : `<${tag}>`;
+      }
+
+      if (tag === "a") {
+        if (isClosing) return "</a>";
+        const href = getAttr(rawAttrs, "href");
+        if (!href || !/^(\/|https?:\/\/)/i.test(href) || href.startsWith("//")) {
+          return "";
+        }
+        const isExternal =
+          /^https?:\/\//i.test(href) &&
+          !/^https?:\/\/(www\.)?canthogreenexpo\.com(\/|$)/i.test(href);
+        if (isExternal) {
+          const rel = isSponsored
+            ? "sponsored noopener noreferrer"
+            : "noopener noreferrer";
+          return `<a href="${escapeAttr(href)}" target="_blank" rel="${rel}">`;
+        }
+        return `<a href="${escapeAttr(href)}">`;
       }
 
       if (tag === "figure") {
@@ -152,6 +193,52 @@ export function sanitizeRichText(input: string, cdnBaseUrl?: string): string {
 
 export function containsHtmlMarkup(text: string): boolean {
   return /<[a-z][\s\S]*>/i.test(text);
+}
+
+function slugifyHeading(text: string): string {
+  return (
+    text
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 64) || "muc"
+  );
+}
+
+/**
+ * Injects deterministic anchor IDs onto <h2> and <h3> tags inside already-sanitized
+ * HTML and returns the ordered Table of Contents items (for TOC UI & Google jump links).
+ */
+export function injectHeadingAnchorsAndExtractToc(sanitizedHtml: string): {
+  html: string;
+  toc: TocItem[];
+} {
+  if (!sanitizedHtml) return { html: "", toc: [] };
+
+  const toc: TocItem[] = [];
+  const usedIds = new Map<string, number>();
+
+  const html = sanitizedHtml.replace(
+    /<h([23])>([\s\S]*?)<\/h\1>/gi,
+    (_match, levelStr: string, inner: string) => {
+      const level = Number(levelStr) === 2 ? 2 : 3;
+      const plain = unescapeAttr(inner.replace(/<[^>]+>/g, "").trim());
+      if (!plain) return `<h${level}>${inner}</h${level}>`;
+
+      const baseId = slugifyHeading(plain);
+      const count = usedIds.get(baseId) ?? 0;
+      usedIds.set(baseId, count + 1);
+      const id = count === 0 ? baseId : `${baseId}-${count + 1}`;
+
+      toc.push({ id, text: plain, level });
+      return `<h${level} id="${id}">${inner}</h${level}>`;
+    }
+  );
+
+  return { html, toc };
 }
 
 export type RichContentBlock =

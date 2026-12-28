@@ -202,7 +202,7 @@ export function RichContentRenderer({
           return (
             <div
               key={idx}
-              className="space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h3]:text-base [&_h3]:font-bold [&_strong]:font-bold"
+              className="space-y-2.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:font-extrabold [&_h2]:tracking-tight [&_h2]:scroll-mt-24 [&_h3]:mt-5 [&_h3]:mb-1.5 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:scroll-mt-24 [&_strong]:font-bold [&_blockquote]:my-4 [&_blockquote]:rounded-r-2xl [&_blockquote]:border-l-4 [&_blockquote]:border-[var(--green)] [&_blockquote]:bg-[var(--surface-2)] [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:italic [&_a]:font-semibold [&_a]:text-[var(--green)] [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:opacity-80"
               dangerouslySetInnerHTML={{ __html: block.html }}
             />
           );

@@ -5,10 +5,7 @@ import { Footer } from "@/components/Footer";
 import { NewsArticleDetailView } from "@/components/NewsArticleDetailView";
 import { getPublishedNewsBySlug } from "@/lib/news";
 import { getRequestLocale } from "@/lib/i18n";
-
-const SITE_URL = (
-  process.env.SITE_URL || "https://canthogreenexpo.com"
-).replace(/\/+$/, "");
+import { SITE_URL, buildAlternates, buildOgImageUrl } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -23,12 +20,18 @@ export async function generateMetadata({
   const title = `${article.seoTitle || article.title} — CANTHO GREEN EXPO 2027`;
   const description = article.seoDescription || article.excerpt;
   const canonical = `${SITE_URL}/tin-tuc/${article.slug}`;
+  const ogImage =
+    article.coverUrl ||
+    buildOgImageUrl({
+      title: article.title,
+      category: article.categoryName,
+    });
 
   return {
     title,
     description,
     keywords: article.tags.length > 0 ? article.tags : undefined,
-    alternates: { canonical },
+    alternates: buildAlternates(`/tin-tuc/${article.slug}`),
     openGraph: {
       title,
       description,
@@ -39,15 +42,13 @@ export async function generateMetadata({
       modifiedTime: article.updatedAt,
       section: article.categoryName,
       authors: [article.authorName],
-      images: article.coverUrl
-        ? [{ url: article.coverUrl, width: 1200, height: 630, alt: article.title }]
-        : undefined,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: article.title }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: article.coverUrl ? [article.coverUrl] : undefined,
+      images: [ogImage],
     },
   };
 }
@@ -76,6 +77,8 @@ export default async function NewsArticlePage({
     dateModified: article.updatedAt,
     inLanguage: locale === "en" ? "en-US" : "vi-VN",
     articleSection: article.categoryName,
+    wordCount: article.wordCount,
+    timeRequired: `PT${article.readingMinutes}M`,
     keywords: article.tags.join(", "),
     author: {
       "@type": "Organization",

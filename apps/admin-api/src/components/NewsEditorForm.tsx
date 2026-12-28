@@ -13,6 +13,7 @@ import {
 import { BilingualTabs } from "./BilingualTabs";
 import { DirectR2Uploader } from "./DirectR2Uploader";
 import { RichTextEditor } from "./RichTextEditor";
+import { NewsSeoScorecard } from "./NewsSeoScorecard";
 import { useToast } from "./ToastProvider";
 import { resolvePreviewUrl, slugifyVietnamese } from "@/lib/cdn";
 
@@ -105,7 +106,7 @@ export function NewsEditorForm({
   );
 
   const [activeLocale, setActiveLocale] = useState<"vi" | "en">("vi");
-  const [seoOpen, setSeoOpen] = useState(false);
+  const [seoOpen, setSeoOpen] = useState(true);
   const [saving, setSaving] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -402,6 +403,32 @@ export function NewsEditorForm({
               </button>
               {seoOpen && (
                 <div className="space-y-3 border-t border-[#eadfd1] p-3.5">
+                  <NewsSeoScorecard
+                    locale={activeLocale}
+                    slug={slug || slugifyVietnamese(vi.title)}
+                    title={current.title}
+                    excerpt={current.excerpt}
+                    content={current.content}
+                    seoTitle={current.seoTitle}
+                    seoDescription={current.seoDescription}
+                    tags={current.tags}
+                    coverKey={coverKey}
+                    categoryName={
+                      categories.find((c) => c.id === categoryId)?.name || ""
+                    }
+                    linkedCount={
+                      relatedProductIds.length + relatedTourIds.length
+                    }
+                    enReady={enReady}
+                    onApplySuggestion={(s) =>
+                      setCurrent((p) => ({
+                        ...p,
+                        seoTitle: s.seoTitle || p.seoTitle,
+                        seoDescription: s.seoDescription || p.seoDescription,
+                        tags: s.tags.length > 0 ? s.tags : p.tags,
+                      }))
+                    }
+                  />
                   <div>
                     <div className="mb-1 flex justify-between text-[11px] font-semibold text-[#5e6b60]">
                       <span>SEO Title</span>

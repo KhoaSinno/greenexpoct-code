@@ -11,10 +11,7 @@ import {
 } from "@/lib/news";
 import { getRequestLocale } from "@/lib/i18n";
 import { getUiCopy } from "@/lib/ui-copy";
-
-const SITE_URL = (
-  process.env.SITE_URL || "https://canthogreenexpo.com"
-).replace(/\/+$/, "");
+import { SITE_URL, buildAlternates, buildOgImageUrl } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -36,12 +33,22 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: `${SITE_URL}/tin-tuc/chuyen-muc/${category.slug}` },
+    alternates: buildAlternates(`/tin-tuc/chuyen-muc/${category.slug}`),
     openGraph: {
       title,
       description,
       type: "website",
       url: `${SITE_URL}/tin-tuc/chuyen-muc/${category.slug}`,
+      images: [
+        {
+          url: buildOgImageUrl({
+            title: category.name,
+            category: "Tin tức CANTHO GREEN EXPO 2027",
+          }),
+          width: 1200,
+          height: 630,
+        },
+      ],
     },
   };
 }

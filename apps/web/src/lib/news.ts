@@ -7,7 +7,12 @@ import {
   incrementNewsViewCount,
 } from "@greenexpo/db/redis";
 import { resolveMediaUrl } from "@greenexpo/storage";
-import { containsHtmlMarkup, sanitizeRichText } from "@/lib/sanitize-html";
+import {
+  containsHtmlMarkup,
+  injectHeadingAnchorsAndExtractToc,
+  sanitizeRichText,
+  type TocItem,
+} from "@/lib/sanitize-html";
 
 const NEWS_TTL_SECONDS = 300; // 5 minutes (invalidated immediately on admin publish)
 
@@ -41,6 +46,8 @@ export interface PublicNewsCard {
 
 export interface PublicNewsDetail extends PublicNewsCard {
   content: string;
+  toc: TocItem[];
+  wordCount: number;
   seoTitle: string;
   seoDescription: string;
   tags: string[];
@@ -406,8 +413,21 @@ export const getPublishedNewsBySlug = cache(
           }
 
           const sanitizedContent = containsHtmlMarkup(t.content)
-            ? sanitizeRichText(t.content, process.env.MEDIA_CDN_BASE_URL)
+            ? sanitizeRichText(t.content, {
+                cdnBaseUrl: process.env.MEDIA_CDN_BASE_URL,
+                isSponsored: row.isSponsored,
+              })
             : t.content;
+          const { html: anchoredContent, toc } = containsHtmlMarkup(
+            sanitizedContent
+          )
+            ? injectHeadingAnchorsAndExtractToc(sanitizedContent)
+            : { html: sanitizedContent, toc: [] };
+          const plainWords = anchoredContent
+            .replace(/<[^>]+>/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+          const wordCount = plainWords ? plainWords.split(" ").length : 0;
 
           const relatedProducts = row.productLinks
             .filter((l) => l.product.status === "PUBLISHED")
@@ -463,7 +483,9 @@ export const getPublishedNewsBySlug = cache(
 
           const article: PublicNewsDetail = {
             ...base,
-            content: sanitizedContent,
+            content: anchoredContent,
+            toc,
+            wordCount,
             seoTitle: t.seoTitle || t.title,
             seoDescription: t.seoDescription || t.excerpt,
             tags: Array.isArray(t.tags) ? (t.tags as string[]) : [],
@@ -501,5 +523,61 @@ export const getPublishedNewsBySlug = cache(
     }
 
     return data;
+  }
+);
+
+export function slugifyTag(raw: string): string {
+  return raw
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export const getPublishedNewsByTag = cache(
+  async (
+    tagSlug: string,
+    locale: Locale = "vi"
+  ): Promise<{ tagLabel: string; articles: PublicNewsCard[] }> => {
+    if (!isDatabaseConfigured()) return { tagLabel: tagSlug, articles: [] };
+
+    return getCachedWithLock({
+      key: `ctge:news:tag:${tagSlug}:${locale}`,
+      ttlSeconds: NEWS_TTL_SECONDS,
+      fetcher: async () => {
+        try {
+          const rows = await prismaReadOnly.newsArticle.findMany({
+            where: { status: "PUBLISHED" },
+            orderBy: [{ publishedAt: "desc" }],
+            take: 200,
+            include: {
+              category: { include: { translations: true } },
+              translations: true,
+            },
+          });
+
+          let resolvedLabel = tagSlug;
+          const matched: PublicNewsCard[] = [];
+
+          for (const row of rows) {
+            const t = pickTranslation(row.translations, locale);
+            if (!t) continue;
+            const tags = Array.isArray(t.tags) ? (t.tags as string[]) : [];
+            const found = tags.find((tg) => slugifyTag(tg) === tagSlug);
+            if (found) {
+              if (resolvedLabel === tagSlug) resolvedLabel = found;
+              const card = mapCard(row, locale);
+              if (card) matched.push(card);
+            }
+          }
+
+          return { tagLabel: resolvedLabel, articles: matched };
+        } catch {
+          return { tagLabel: tagSlug, articles: [] };
+        }
+      },
+    });
   }
 );

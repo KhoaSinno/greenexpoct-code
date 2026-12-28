@@ -11,6 +11,8 @@ import {
   Box,
   Compass,
   Tag,
+  ListTree,
+  ChevronDown,
 } from "lucide-react";
 import type { Locale } from "@greenexpo/contracts/locale";
 import type { PublicNewsCard, PublicNewsDetail } from "@/lib/news";
@@ -18,6 +20,17 @@ import { getUiCopy } from "@/lib/ui-copy";
 import { containsHtmlMarkup } from "@/lib/sanitize-html";
 import { RichContentRenderer } from "./RichContentRenderer";
 import { NewsCoverFallback } from "./HomepageNewsSection";
+import { ReadingProgressBar } from "./ReadingProgressBar";
+
+function slugifyTagClient(raw: string): string {
+  return raw
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
 
 function formatDateTime(iso: string, locale: Locale): string {
   try {
@@ -46,6 +59,7 @@ export function NewsArticleDetailView({
 }) {
   const copy = getUiCopy(locale).news;
   const [copied, setCopied] = useState(false);
+  const [tocOpen, setTocOpen] = useState(true);
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -58,8 +72,27 @@ export function NewsArticleDetailView({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const shareOnFacebook = () => {
+    const u = encodeURIComponent(window.location.href);
+    window.open(
+      `https://www.facebook.com/sharer/sharer.php?u=${u}`,
+      "_blank",
+      "noopener,noreferrer,width=620,height=520"
+    );
+  };
+
+  const shareOnZalo = () => {
+    const u = encodeURIComponent(window.location.href);
+    window.open(
+      `https://zalo.me/share?url=${u}`,
+      "_blank",
+      "noopener,noreferrer,width=620,height=560"
+    );
+  };
+
   return (
     <main className="gv-wrap flex-1 py-7 md:py-10">
+      <ReadingProgressBar />
       {/* Breadcrumb + Back */}
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <Link href="/tin-tuc" className="gv-btn-ghost !py-2 !px-4 text-sm">
@@ -164,18 +197,36 @@ export function NewsArticleDetailView({
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={handleShare}
-                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-bold transition-colors hover:border-[var(--green)] cursor-pointer"
-                style={{
-                  borderColor: "var(--line-2)",
-                  color: "var(--ink)",
-                }}
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                <span>{copied ? copy.copied : copy.share}</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={shareOnFacebook}
+                  className="rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors hover:border-[var(--green)] cursor-pointer"
+                  style={{ borderColor: "var(--line-2)", color: "var(--ink)" }}
+                >
+                  Facebook
+                </button>
+                <button
+                  type="button"
+                  onClick={shareOnZalo}
+                  className="rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors hover:border-[var(--green)] cursor-pointer"
+                  style={{ borderColor: "var(--line-2)", color: "var(--ink)" }}
+                >
+                  Zalo
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-bold transition-colors hover:border-[var(--green)] cursor-pointer"
+                  style={{
+                    borderColor: "var(--line-2)",
+                    color: "var(--ink)",
+                  }}
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>{copied ? copy.copied : copy.share}</span>
+                </button>
+              </div>
             </div>
 
             {/* Editorial Sapo / Lead */}
@@ -187,7 +238,7 @@ export function NewsArticleDetailView({
             </p>
           </header>
 
-          {/* Cover Image */}
+          {/* Cover Image (LCP Priority) */}
           {article.coverUrl && (
             <div
               className="overflow-hidden rounded-[18px] border bg-[#002A15]"
@@ -197,9 +248,60 @@ export function NewsArticleDetailView({
               <img
                 src={article.coverUrl}
                 alt={article.title}
+                fetchPriority="high"
                 className="w-full h-auto max-h-[520px] object-cover"
               />
             </div>
+          )}
+
+          {/* Auto Table of Contents (TOC) when >= 2 headings */}
+          {article.toc.length >= 2 && (
+            <nav
+              aria-label={locale === "en" ? "Table of contents" : "Mục lục bài viết"}
+              className="rounded-2xl border p-4"
+              style={{
+                background: "var(--surface-2)",
+                borderColor: "var(--line)",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setTocOpen((v) => !v)}
+                className="flex w-full items-center justify-between text-xs font-extrabold uppercase tracking-wider cursor-pointer"
+                style={{ color: "var(--green)" }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ListTree className="h-4 w-4" />
+                  <span>
+                    {locale === "en" ? "In This Article" : "Mục lục bài viết"}
+                  </span>
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform duration-200 ${
+                    tocOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {tocOpen && (
+                <ol className="mt-3 space-y-1.5 text-sm">
+                  {article.toc.map((item) => (
+                    <li
+                      key={item.id}
+                      className={item.level === 3 ? "pl-4" : ""}
+                    >
+                      <a
+                        href={`#${item.id}`}
+                        className="inline-block font-semibold transition-colors hover:underline"
+                        style={{ color: "var(--ink)" }}
+                      >
+                        {item.level === 3 ? "– " : "• "}
+                        {item.text}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </nav>
           )}
 
           {/* Rich Media Article Body (Phase 7: WebP Lightbox, R2 MP4, YT/Vimeo Facade) */}
@@ -219,7 +321,7 @@ export function NewsArticleDetailView({
             )}
           </div>
 
-          {/* Tags */}
+          {/* Clickable Tags (Topical Cluster Links) */}
           {article.tags.length > 0 && (
             <div
               className="flex flex-wrap items-center gap-2 border-t pt-5"
@@ -227,16 +329,17 @@ export function NewsArticleDetailView({
             >
               <Tag className="h-3.5 w-3.5" style={{ color: "var(--muted)" }} />
               {article.tags.map((tag) => (
-                <span
+                <Link
                   key={tag}
-                  className="rounded-full px-3 py-1 text-xs font-semibold"
+                  href={`/tin-tuc/tag/${slugifyTagClient(tag)}`}
+                  className="rounded-full px-3 py-1 text-xs font-semibold transition-colors hover:bg-[var(--green)] hover:text-white"
                   style={{
                     background: "var(--surface-2)",
                     color: "var(--ink)",
                   }}
                 >
                   #{tag}
-                </span>
+                </Link>
               ))}
             </div>
           )}
