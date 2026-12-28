@@ -433,6 +433,7 @@ export function TourEditorForm({
                 </label>
                 <RichTextEditor
                   value={current.intro}
+                  slug={slug || "tour"}
                   onChange={(html) =>
                     setCurrent((p) => ({ ...p, intro: html }))
                   }

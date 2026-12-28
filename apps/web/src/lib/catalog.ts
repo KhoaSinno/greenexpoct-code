@@ -3,6 +3,7 @@ import type { Locale } from "@greenexpo/contracts/locale";
 import { isDatabaseConfigured, prismaReadOnly } from "@greenexpo/db";
 import { getCachedWithLock } from "@greenexpo/db/redis";
 import { resolveMediaUrl } from "@greenexpo/storage";
+import { containsHtmlMarkup, sanitizeRichText } from "@/lib/sanitize-html";
 import {
   PRODUCTS,
   getProductBySlug as getStaticProductBySlug,
@@ -86,7 +87,9 @@ function mapDbProductToItem(
     verifiedLabel: t.verifiedLabel,
     image: resolveMediaUrl(row.posterKey),
     summary: t.summary,
-    story: t.story,
+    story: containsHtmlMarkup(t.story)
+      ? sanitizeRichText(t.story, process.env.MEDIA_CDN_BASE_URL)
+      : t.story,
     ttsScript: t.ttsScript,
     ttsAudioUrl: t.ttsAudioKey ? resolveMediaUrl(t.ttsAudioKey) : undefined,
     producer: t.producer,
@@ -200,7 +203,9 @@ export const getPublishedTourScenes = cache(
                 thumbnail: resolveMediaUrl(row.thumbnailKey),
                 tourUrl: resolveMediaUrl(row.tourEntryKey),
                 description: t.description,
-                intro: t.intro,
+                intro: containsHtmlMarkup(t.intro)
+                  ? sanitizeRichText(t.intro, process.env.MEDIA_CDN_BASE_URL)
+                  : t.intro,
                 storyLead: t.storyLead,
                 storyBlocks: Array.isArray(t.storyBlocks)
                   ? (t.storyBlocks as unknown as TourStoryBlock[])
@@ -260,7 +265,9 @@ export const getPublishedTourSceneById = cache(
             thumbnail: resolveMediaUrl(row.thumbnailKey),
             tourUrl: resolveMediaUrl(row.tourEntryKey),
             description: t.description,
-            intro: t.intro,
+            intro: containsHtmlMarkup(t.intro)
+              ? sanitizeRichText(t.intro, process.env.MEDIA_CDN_BASE_URL)
+              : t.intro,
             storyLead: t.storyLead,
             storyBlocks: Array.isArray(t.storyBlocks)
               ? (t.storyBlocks as unknown as TourStoryBlock[])

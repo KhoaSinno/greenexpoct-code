@@ -39,7 +39,7 @@ export const ProductTranslationInputSchema = z.object({
   origin: z.string().trim().min(1).max(120),
   verifiedLabel: z.string().trim().min(1).max(60).default("Đã xác minh"),
   summary: z.string().trim().min(1).max(600),
-  story: z.string().trim().min(1).max(10000),
+  story: z.string().trim().min(1).max(25000),
   producer: z.string().trim().max(160).default(""),
   moq: z.string().trim().max(120).default(""),
   certification: z.string().trim().max(240).default(""),
@@ -76,7 +76,7 @@ export const TourTranslationInputSchema = z.object({
   location: z.string().trim().max(160).default(""),
   zone: z.string().trim().max(80).default(""),
   description: z.string().trim().max(1000).default(""),
-  intro: z.string().trim().max(4000).default(""),
+  intro: z.string().trim().max(15000).default(""),
   storyLead: z.string().trim().max(2000).default(""),
   storyBlocks: z
     .array(
@@ -133,7 +133,7 @@ export const PresignUploadSchema = z.object({
   fileName: z.string().trim().min(1).max(200),
   slug: z.string().trim().min(1).max(80).default("asset"),
   prefix: z.string().trim().max(40).optional(),
-  purpose: z.enum(["model", "raw-3d", "tour-zip", "image", "audio"]),
+  purpose: z.enum(["model", "raw-3d", "tour-zip", "image", "video", "audio"]),
   sizeBytes: z.number().int().positive("Dung lượng file phải lớn hơn 0."),
 });
 
@@ -168,6 +168,7 @@ export const RegisterMediaAssetSchema = z.object({
     "GLB_MOBILE",
     "USDZ",
     "IMAGE",
+    "VIDEO",
     "TOUR_ZIP",
     "TTS_AUDIO",
     "RAW_3D",

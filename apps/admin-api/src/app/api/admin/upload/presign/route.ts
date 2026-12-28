@@ -22,6 +22,8 @@ const EXTENSION_RULES: Record<
   ".png": { folder: "public/images", contentType: "image/png", maxMB: 20 },
   ".webp": { folder: "public/images", contentType: "image/webp", maxMB: 20 },
   ".avif": { folder: "public/images", contentType: "image/avif", maxMB: 20 },
+  ".mp4": { folder: "public/videos", contentType: "video/mp4", maxMB: 50 },
+  ".webm": { folder: "public/videos", contentType: "video/webm", maxMB: 50 },
   ".mp3": { folder: "public/audio", contentType: "audio/mpeg", maxMB: 30 },
 };
 

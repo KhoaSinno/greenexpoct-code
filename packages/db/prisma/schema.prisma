@@ -22,6 +22,7 @@ enum MediaKind {
   GLB_MOBILE
   USDZ
   IMAGE
+  VIDEO
   TOUR_ZIP
   TTS_AUDIO
   RAW_3D

@@ -19,7 +19,8 @@ import {
 import type { ProductItem } from "@/data/products";
 import type { Locale } from "@greenexpo/contracts/locale";
 import { getUiCopy } from "@/lib/ui-copy";
-import { containsHtmlMarkup, sanitizeRichText } from "@/lib/sanitize-html";
+import { containsHtmlMarkup } from "@/lib/sanitize-html";
+import { RichContentRenderer } from "./RichContentRenderer";
 import { EdgeTtsPlayer } from "./EdgeTtsPlayer";
 import { ModelViewerModal } from "./ModelViewerModal";
 import { QrCodeCard } from "./QrCodeCard";
@@ -288,13 +289,7 @@ export function ProductDetailView({
           >
             <span className="gv-ey">{copy.storyTitle}</span>
             {containsHtmlMarkup(product.story) ? (
-              <div
-                className="text-[15.5px] leading-[1.7] space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h3]:text-base [&_h3]:font-bold [&_strong]:font-bold"
-                style={{ color: "var(--ink)" }}
-                dangerouslySetInnerHTML={{
-                  __html: sanitizeRichText(product.story),
-                }}
-              />
+              <RichContentRenderer html={product.story} />
             ) : (
               <p
                 className="gv-dropcap text-[15.5px] leading-[1.7]"

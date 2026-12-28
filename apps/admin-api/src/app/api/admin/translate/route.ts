@@ -10,9 +10,42 @@ Translate ONLY the exact meaning of each field in the provided Vietnamese JSON o
 Strict rules (NEVER violate):
 1. STRICT FAITHFULNESS (NO HALLUCINATION): Translate every sentence accurately according to its actual Vietnamese meaning. NEVER invent new facts, NEVER replace the user's text with generic Can Tho / exhibition marketing copy, and NEVER change the topic even if the input looks like test text or unrelated content.
 2. PRESERVE EMPTY FIELDS: If a field in the input JSON is "" (empty string) or [] (empty array), you MUST return "" or [] unchanged. NEVER fabricate producer names, certifications, or traceability steps.
-3. PRESERVE HTML TAGS: If a string contains HTML markup (<p>, <strong>, <em>, <ul>, <ol>, <li>, <h3>), keep the exact HTML tags intact around the translated English text.
+3. PRESERVE HTML TAGS & MEDIA TOKENS: If a string contains HTML markup (<p>, <strong>, <em>, <ul>, <ol>, <li>, <h3>, <figure>, <figcaption>) or placeholder tokens like [[MEDIA_0]], [[MEDIA_1]], you MUST keep every HTML tag and [[MEDIA_N]] token verbatim in its exact position while translating ONLY the human-readable Vietnamese text (including text inside <figcaption>).
 4. PROPER NOUNS: Keep Vietnamese proper nouns clean without diacritics when appropriate (Can Tho, Cai Rang, Phong Dien, Binh Thuy, Ninh Kieu, Tay Do, Hau River, VietGAP, OCOP, FSC).
 5. FORMAT: Keep the exact same JSON keys and array lengths as the input. Return ONLY valid JSON (no markdown fences, no commentary).`;
+
+const MEDIA_TAG_PATTERN =
+  /<img\b[^>]*\/?>|<video\b[^>]*>[\s\S]*?<\/video>|<div\b[^>]*data-video-embed="true"[^>]*>[\s\S]*?<\/div>/gi;
+
+function protectMediaHtml(html: string): {
+  masked: string;
+  tokens: string[];
+} {
+  const tokens: string[] = [];
+  const masked = html.replace(MEDIA_TAG_PATTERN, (match) => {
+    const idx = tokens.length;
+    tokens.push(match);
+    return `[[MEDIA_${idx}]]`;
+  });
+  return { masked, tokens };
+}
+
+function restoreMediaHtml(html: string, tokens: string[]): string {
+  let restored = html;
+  const missing: string[] = [];
+  tokens.forEach((original, idx) => {
+    const token = `[[MEDIA_${idx}]]`;
+    if (restored.includes(token)) {
+      restored = restored.replaceAll(token, original);
+    } else {
+      missing.push(original);
+    }
+  });
+  if (missing.length > 0) {
+    restored = `${restored}\n${missing.join("\n")}`;
+  }
+  return restored;
+}
 
 export async function POST(req: NextRequest) {
   const auth = await requirePermission(req, "products:write");
@@ -63,6 +96,20 @@ export async function POST(req: NextRequest) {
     process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL
   ).trim();
 
+  // Protect inline images, R2 videos, and YouTube/Vimeo embeds from AI alteration
+  const payloadForGemini: Record<string, unknown> = { ...parsed.data.payload };
+  const protectedFields: Record<string, string[]> = {};
+  for (const field of ["story", "intro"] as const) {
+    const raw = payloadForGemini[field];
+    if (typeof raw === "string" && raw.length > 0) {
+      const { masked, tokens } = protectMediaHtml(raw);
+      if (tokens.length > 0) {
+        payloadForGemini[field] = masked;
+        protectedFields[field] = tokens;
+      }
+    }
+  }
+
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -75,7 +122,7 @@ export async function POST(req: NextRequest) {
           contents: [
             {
               role: "user",
-              parts: [{ text: JSON.stringify(parsed.data.payload) }],
+              parts: [{ text: JSON.stringify(payloadForGemini) }],
             },
           ],
           generationConfig: {
@@ -98,7 +145,16 @@ export async function POST(req: NextRequest) {
     }
 
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    const translated = JSON.parse(rawText);
+    const translated = JSON.parse(rawText) as Record<string, unknown>;
+
+    for (const [field, tokens] of Object.entries(protectedFields)) {
+      if (typeof translated[field] === "string") {
+        translated[field] = restoreMediaHtml(
+          translated[field] as string,
+          tokens
+        );
+      }
+    }
 
     return NextResponse.json({
       ok: true,

@@ -457,6 +457,7 @@ export function ProductEditorForm({
                 </label>
                 <RichTextEditor
                   value={current.story}
+                  slug={slug || "product"}
                   onChange={(html) =>
                     setCurrent((p) => ({ ...p, story: html }))
                   }

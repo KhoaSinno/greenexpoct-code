@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { UpsertTourSceneSchema } from "@greenexpo/contracts/schemas";
 import { Prisma, prisma } from "@greenexpo/db";
 import { requirePermission, syncPublicCache, writeAuditLog } from "@/lib/auth";
+import { reconcileRichMediaAssets } from "@/lib/media-reconcile";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -42,6 +43,11 @@ export async function PUT(req: NextRequest, context: RouteContext) {
   }
 
   const data = parsed.data;
+  const previousTranslations = await prisma.tourSceneTranslation.findMany({
+    where: { tourSceneId: id },
+    select: { intro: true },
+  });
+
   const updated = await prisma.$transaction(async (tx) => {
     await tx.tourScene.update({
       where: { id },
@@ -111,6 +117,11 @@ export async function PUT(req: NextRequest, context: RouteContext) {
     });
   });
 
+  await reconcileRichMediaAssets({
+    previousHtmls: previousTranslations.map((t) => t.intro),
+    nextHtmls: (updated?.translations ?? []).map((t) => t.intro),
+  });
+
   await writeAuditLog({
     req,
     session: auth.session,
@@ -158,7 +169,16 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  const previousTranslations = await prisma.tourSceneTranslation.findMany({
+    where: { tourSceneId: id },
+    select: { intro: true },
+  });
   const deleted = await prisma.tourScene.delete({ where: { id } });
+
+  await reconcileRichMediaAssets({
+    previousHtmls: previousTranslations.map((t) => t.intro),
+    nextHtmls: [],
+  });
 
   await writeAuditLog({
     req,

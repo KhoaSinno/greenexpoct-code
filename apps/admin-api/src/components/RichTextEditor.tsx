@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
@@ -12,21 +12,144 @@ import {
   Undo2,
   Redo2,
   RemoveFormatting,
+  ImagePlus,
+  Film,
+  PlaySquare,
+  X,
+  Check,
+  Loader2,
+  UploadCloud,
 } from "lucide-react";
+import {
+  FigureImage,
+  R2Video,
+  VideoEmbed,
+  parseVideoEmbedUrl,
+} from "@/lib/tiptap-media-extensions";
+import {
+  uploadInlineImage,
+  uploadInlineVideo,
+} from "@/lib/editor-media-upload";
+import { useToast } from "./ToastProvider";
 
 interface RichTextEditorProps {
   value: string;
   onChange: (html: string) => void;
+  slug?: string;
   minHeight?: string;
 }
 
 export function RichTextEditor({
   value,
   onChange,
-  minHeight = "140px",
+  slug = "exhibit",
+  minHeight = "160px",
 }: RichTextEditorProps) {
+  const toast = useToast();
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const videoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [uploading, setUploading] = useState<{
+    label: string;
+    pct: number;
+  } | null>(null);
+  const [embedOpen, setEmbedOpen] = useState(false);
+  const [embedUrl, setEmbedUrl] = useState("");
+  const [embedTitle, setEmbedTitle] = useState("");
+  const [draggingOver, setDraggingOver] = useState(false);
+
+  const parsedEmbed = parseVideoEmbedUrl(embedUrl);
+
+  async function handleInsertImageFiles(files: File[]) {
+    if (!editor || files.length === 0) return;
+    for (const file of files) {
+      setUploading({ label: "Đang tối ưu WebP & tải ảnh...", pct: 5 });
+      try {
+        const res = await uploadInlineImage(file, slug, (pct) =>
+          setUploading({ label: "Đang tải ảnh lên R2...", pct })
+        );
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: "figureImage",
+            attrs: {
+              src: res.publicUrl,
+              storageKey: res.storageKey,
+              alt: "",
+              caption: "",
+              width: res.width,
+              height: res.height,
+            },
+          })
+          .run();
+        toast.success("Đã chèn ảnh tối ưu WebP.");
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Không thể tải ảnh lên."
+        );
+      } finally {
+        setUploading(null);
+      }
+    }
+  }
+
+  async function handleInsertVideoFile(file: File) {
+    if (!editor) return;
+    setUploading({ label: "Đang tạo ảnh bìa & tải video...", pct: 5 });
+    try {
+      const res = await uploadInlineVideo(file, slug, (pct) =>
+        setUploading({ label: "Đang tải video lên R2...", pct })
+      );
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: "r2Video",
+          attrs: {
+            src: res.publicUrl,
+            storageKey: res.storageKey,
+            poster: res.posterUrl,
+            posterKey: res.posterKey,
+            caption: "",
+          },
+        })
+        .run();
+      toast.success("Đã chèn video MP4 vào bài viết.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Không thể tải video lên."
+      );
+    } finally {
+      setUploading(null);
+    }
+  }
+
+  function handleInsertEmbed() {
+    if (!editor || !parsedEmbed) {
+      toast.error("Liên kết YouTube hoặc Vimeo chưa hợp lệ.");
+      return;
+    }
+    editor
+      .chain()
+      .focus()
+      .insertContent({
+        type: "videoEmbed",
+        attrs: {
+          provider: parsedEmbed.provider,
+          videoId: parsedEmbed.videoId,
+          title: embedTitle.trim(),
+        },
+      })
+      .run();
+    setEmbedUrl("");
+    setEmbedTitle("");
+    setEmbedOpen(false);
+    toast.success("Đã nhúng video vào mô tả.");
+  }
+
   const editor = useEditor({
-    extensions: [StarterKit],
+    extensions: [StarterKit, FigureImage, R2Video, VideoEmbed],
     content: value || "",
     immediatelyRender: false,
     editorProps: {
@@ -34,6 +157,41 @@ export function RichTextEditor({
         class:
           "prose prose-sm max-w-none px-3.5 py-2.5 text-sm text-[#1e2a1f] outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h3]:text-base [&_h3]:font-bold [&_p]:my-1.5",
         style: `min-height: ${minHeight}`,
+      },
+      handlePaste: (_view, event) => {
+        const items = Array.from(event.clipboardData?.items || []);
+        const imageFiles = items
+          .filter((i) => i.kind === "file" && i.type.startsWith("image/"))
+          .map((i) => i.getAsFile())
+          .filter((f): f is File => Boolean(f));
+
+        if (imageFiles.length > 0) {
+          event.preventDefault();
+          void handleInsertImageFiles(imageFiles);
+          return true;
+        }
+        return false;
+      },
+      handleDrop: (_view, event) => {
+        setDraggingOver(false);
+        const files = Array.from(event.dataTransfer?.files || []);
+        if (files.length === 0) return false;
+
+        const images = files.filter((f) => f.type.startsWith("image/"));
+        const videos = files.filter(
+          (f) =>
+            f.type === "video/mp4" ||
+            f.type === "video/webm" ||
+            /\.(mp4|webm)$/i.test(f.name)
+        );
+
+        if (images.length > 0 || videos.length > 0) {
+          event.preventDefault();
+          if (images.length > 0) void handleInsertImageFiles(images);
+          if (videos[0]) void handleInsertVideoFile(videos[0]);
+          return true;
+        }
+        return false;
       },
     },
     onUpdate: ({ editor: ed }) => {
@@ -62,14 +220,54 @@ export function RichTextEditor({
   }
 
   const btn = (active: boolean) =>
-    `rounded-lg p-1.5 transition cursor-pointer ${
+    `rounded-lg p-1.5 transition-all duration-150 cursor-pointer disabled:opacity-40 ${
       active
-        ? "bg-[#105000] text-white"
-        : "text-[#5e6b60] hover:bg-[#eadfd1]/60 hover:text-[#1e2a1f]"
+        ? "bg-[#105000] text-white shadow-xs"
+        : "text-[#5e6b60] hover:bg-[#eadfd1]/70 hover:text-[#1e2a1f]"
     }`;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#dccdba] bg-white focus-within:border-[#105000]">
+    <div
+      className="relative overflow-hidden rounded-xl border border-[#dccdba] bg-white transition-colors duration-200 focus-within:border-[#105000]"
+      onDragOver={(e) => {
+        if (e.dataTransfer?.types?.includes("Files")) {
+          e.preventDefault();
+          setDraggingOver(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setDraggingOver(false);
+        }
+      }}
+      onDrop={() => setDraggingOver(false)}
+    >
+      {/* Hidden File Inputs */}
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          const files = Array.from(e.target.files || []);
+          e.target.value = "";
+          if (files.length > 0) void handleInsertImageFiles(files);
+        }}
+      />
+      <input
+        ref={videoInputRef}
+        type="file"
+        accept="video/mp4,video/webm,.mp4,.webm"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void handleInsertVideoFile(file);
+        }}
+      />
+
+      {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-1 border-b border-[#eadfd1] bg-[#faf4ee] px-2 py-1.5">
         <button
           type="button"
@@ -89,13 +287,15 @@ export function RichTextEditor({
         </button>
         <button
           type="button"
-          onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+          onClick={() =>
+            editor.chain().focus().toggleHeading({ level: 3 }).run()
+          }
           className={btn(editor.isActive("heading", { level: 3 }))}
           title="Tiêu đề phụ"
         >
           <Heading3 className="h-3.5 w-3.5" />
         </button>
-        <span className="mx-1 h-4 w-px bg-[#dccdba]" />
+        <span className="mx-0.5 h-4 w-px bg-[#dccdba]" />
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -112,7 +312,48 @@ export function RichTextEditor({
         >
           <ListOrdered className="h-3.5 w-3.5" />
         </button>
-        <span className="mx-1 h-4 w-px bg-[#dccdba]" />
+
+        <span className="mx-0.5 h-4 w-px bg-[#dccdba]" />
+
+        {/* Media Buttons */}
+        <button
+          type="button"
+          disabled={Boolean(uploading)}
+          onClick={() => imageInputRef.current?.click()}
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#105000] transition-colors hover:bg-[#eaf2e1] disabled:opacity-40 cursor-pointer"
+          title="Chèn ảnh (tự nén WebP, hỗ trợ kéo-thả & Ctrl+V)"
+        >
+          <ImagePlus className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Ảnh</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={Boolean(uploading)}
+          onClick={() => videoInputRef.current?.click()}
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#105000] transition-colors hover:bg-[#eaf2e1] disabled:opacity-40 cursor-pointer"
+          title="Tải video ngắn MP4/WebM (≤ 50 MB) lên R2"
+        >
+          <Film className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Video MP4</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setEmbedOpen((v) => !v)}
+          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+            embedOpen
+              ? "bg-[#105000] text-white"
+              : "text-[#105000] hover:bg-[#eaf2e1]"
+          }`}
+          title="Nhúng video YouTube hoặc Vimeo"
+        >
+          <PlaySquare className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">YouTube</span>
+        </button>
+
+        <span className="mx-0.5 h-4 w-px bg-[#dccdba]" />
+
         <button
           type="button"
           onClick={() => editor.chain().focus().undo().run()}
@@ -140,7 +381,104 @@ export function RichTextEditor({
           <RemoveFormatting className="h-3.5 w-3.5" />
         </button>
       </div>
+
+      {/* Smooth Animated Upload Progress Pill */}
+      {uploading && (
+        <div className="flex items-center gap-2.5 border-b border-[#eadfd1] bg-[#eaf2e1]/75 px-3 py-2 text-xs text-[#105000]">
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+          <span className="font-semibold">{uploading.label}</span>
+          <div className="ml-auto flex items-center gap-2">
+            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#105000]/15">
+              <div
+                className="h-full rounded-full bg-[#105000] transition-[width] duration-200 ease-out"
+                style={{ width: `${uploading.pct}%` }}
+              />
+            </div>
+            <span className="w-8 text-right font-mono text-[11px] font-bold">
+              {uploading.pct}%
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Smooth Animated Inline Popover for YouTube / Vimeo */}
+      {embedOpen && (
+        <div className="border-b border-[#eadfd1] bg-[#faf4ee]/90 p-3 space-y-2.5 transition-all duration-200">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[#105000]">
+              Nhúng video YouTube / Vimeo
+            </span>
+            <button
+              type="button"
+              onClick={() => setEmbedOpen(false)}
+              className="rounded-lg p-1 text-[#5e6b60] hover:bg-[#eadfd1] cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <input
+              type="url"
+              value={embedUrl}
+              onChange={(e) => setEmbedUrl(e.target.value)}
+              placeholder="Dán link YouTube, Shorts hoặc Vimeo..."
+              className="rounded-lg border border-[#dccdba] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#105000]"
+            />
+            <input
+              type="text"
+              value={embedTitle}
+              onChange={(e) => setEmbedTitle(e.target.value)}
+              placeholder="Chú thích video (tùy chọn)"
+              className="rounded-lg border border-[#dccdba] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#105000]"
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            {parsedEmbed ? (
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-emerald-700">
+                {parsedEmbed.provider === "youtube" && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={`https://i.ytimg.com/vi/${parsedEmbed.videoId}/default.jpg`}
+                    alt=""
+                    className="h-7 w-10 rounded object-cover border border-[#dccdba]"
+                  />
+                )}
+                <span>
+                  Đã nhận diện{" "}
+                  {parsedEmbed.provider === "youtube" ? "YouTube" : "Vimeo"} (
+                  {parsedEmbed.videoId})
+                </span>
+              </div>
+            ) : (
+              <span className="text-[11px] text-[#5e6b60]">
+                Hỗ trợ link youtube.com, youtu.be, Shorts và vimeo.com
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={!parsedEmbed}
+              onClick={handleInsertEmbed}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#105000] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#0a3a14] disabled:opacity-40 cursor-pointer"
+            >
+              <Check className="h-3.5 w-3.5" />
+              <span>Chèn video</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Editor Surface */}
       <EditorContent editor={editor} />
+
+      {/* Smooth Drag-and-Drop Overlay */}
+      {draggingOver && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#105000] bg-[#eaf2e1]/90 text-[#105000] backdrop-blur-[2px] transition-opacity duration-150">
+          <UploadCloud className="h-8 w-8 animate-bounce" />
+          <p className="text-xs font-bold">
+            Thả ảnh hoặc video MP4 (≤ 50 MB) vào đây để chèn
+          </p>
+        </div>
+      )}
     </div>
   );
 }

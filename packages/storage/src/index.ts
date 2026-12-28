@@ -19,6 +19,7 @@ export type StorageDriver = "r2" | "local";
 export type StorageFolder =
   | "public/models"
   | "public/images"
+  | "public/videos"
   | "public/audio"
   | "public/tours"
   | "raw/3d"
