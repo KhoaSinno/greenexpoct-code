@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -27,6 +27,34 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [activeHash, setActiveHash] = useState("home");
+  const [scrolled, setScrolled] = useState(false);
+
+  // Smooth spring-like sliding glass pill measurement
+  const navRef = useRef<HTMLElement | null>(null);
+  const itemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [pillStyle, setPillStyle] = useState<{
+    left: number;
+    width: number;
+    visible: boolean;
+  }>({ left: 0, width: 0, visible: false });
+
+  const activeNavId = pathname.startsWith("/san-pham")
+    ? "products"
+    : pathname.startsWith("/trai-nghiem-360")
+      ? "tour360"
+      : pathname.startsWith("/tin-tuc")
+        ? "news"
+        : activeHash;
+
+  const updatePill = useCallback(() => {
+    const el = itemRefs.current[activeNavId];
+    if (!el) return;
+    setPillStyle({
+      left: el.offsetLeft,
+      width: el.offsetWidth,
+      visible: true,
+    });
+  }, [activeNavId]);
 
   useEffect(() => {
     const isDark =
@@ -34,11 +62,15 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
     setDark(isDark);
 
     const onScroll = () => {
+      setScrolled(window.scrollY > 20);
       if (pathname !== "/") return;
       const tourEl = document.getElementById("tour-360");
       const prodEl = document.getElementById("san-pham-3d");
+      const newsEl = document.getElementById("tin-tuc");
       const y = window.scrollY + 140;
-      if (prodEl && y >= prodEl.offsetTop) {
+      if (newsEl && y >= newsEl.offsetTop) {
+        setActiveHash("news");
+      } else if (prodEl && y >= prodEl.offsetTop) {
         setActiveHash("products");
       } else if (tourEl && y >= tourEl.offsetTop) {
         setActiveHash("tour360");
@@ -47,9 +79,16 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
       }
     };
 
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [pathname]);
+
+  useEffect(() => {
+    updatePill();
+    window.addEventListener("resize", updatePill);
+    return () => window.removeEventListener("resize", updatePill);
+  }, [updatePill, locale]);
 
   const toggleTheme = () => {
     const next = !dark;
@@ -70,161 +109,198 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
     { id: "news", label: copy.nav.news, href: "/tin-tuc", icon: Newspaper },
   ];
 
-  const isNavActive = (id: string) => {
-    if (pathname.startsWith("/san-pham")) return id === "products";
-    if (pathname.startsWith("/trai-nghiem-360")) return id === "tour360";
-    if (pathname.startsWith("/tin-tuc")) return id === "news";
-    return activeHash === id;
-  };
-
   return (
     <>
       <header
-        className="sticky top-0 z-40 h-[61px] border-b transition-colors"
-        style={{
-          background: "var(--glass)",
-          borderColor: "var(--line)",
-          backdropFilter: "saturate(1.3) blur(14px)",
-        }}
+        className={`sticky top-0 z-40 w-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          scrolled ? "px-3 pt-2.5 sm:px-5" : "px-0 pt-0"
+        }`}
       >
-        <div className="gv-wrap flex h-[60px] items-center justify-between gap-2">
-          {/* Left: Brand Logo Plate */}
-          <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="flex h-[42px] px-2 items-center justify-center rounded-[11px] shrink-0 border overflow-hidden"
-              style={{
-                background: "#F7F4EA",
-                borderColor: "#EADFD1",
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logo_ct.webp"
-                alt="CANTHO GREEN EXPO 2027 Logo"
-                className="h-[34px] w-auto object-contain"
-              />
-            </div>
-            <div className="hidden sm:flex flex-col leading-tight min-w-0">
-              <span
-                className="text-[13.5px] font-extrabold tracking-[0.6px] uppercase truncate"
-                style={{ color: "var(--ink)" }}
-              >
-                {SITE_CONFIG.brandName}
-              </span>
-              <span
-                className="font-cond text-[11px] font-semibold uppercase tracking-wider truncate"
-                style={{ color: "var(--muted)" }}
-              >
-                Triển lãm Số 3D · AR · 360°
-              </span>
-            </div>
-          </Link>
-
-          {/* Center: Pill Navigation */}
-          <nav className="hidden md:flex items-center gap-1">
-            {navItems.map((item) => {
-              const active = isNavActive(item.id);
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  className="rounded-full px-3.5 py-2 text-[14.5px] font-semibold transition-colors"
-                  style={
-                    active
-                      ? { background: "var(--green)", color: "var(--on-green)" }
-                      : { color: "var(--muted)" }
-                  }
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Right: Tools (Locale, Theme, QR, Expo Badge, Mobile Menu) */}
-          <div className="flex items-center gap-2">
-            <LocaleSwitcher currentLocale={locale} />
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Đổi giao diện Sáng / Tối"
-              title="Đổi giao diện Sáng / Tối"
-              className="flex h-10 w-10 items-center justify-center rounded-full transition-transform hover:scale-105 cursor-pointer"
-              style={{ background: "var(--green-soft)", color: "var(--ink)" }}
-            >
-              {dark ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setQrOpen(true)}
-              aria-label="Mở mã QR trên điện thoại"
-              title="Quét QR mở trên điện thoại để xem AR"
-              className="flex h-10 w-10 items-center justify-center rounded-full transition-transform hover:scale-105 cursor-pointer"
-              style={{ background: "var(--green-soft)", color: "var(--ink)" }}
-            >
-              <QrCode className="h-4.5 w-4.5" />
-            </button>
-
+        <div
+          className={`mx-auto transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            scrolled
+              ? "gv-ios-glass-floating max-w-[1220px] rounded-full border px-3 sm:px-4"
+              : "gv-ios-glass max-w-full border-b px-0"
+          }`}
+        >
+          <div
+            className={`flex h-[60px] items-center justify-between gap-2 ${
+              scrolled ? "" : "gv-wrap"
+            }`}
+          >
+            {/* Left: Brand Logo Plate */}
             <Link
-              href="/#san-pham-3d"
-              className="hidden lg:inline-flex h-10 items-center gap-2 rounded-full border pl-3 pr-1.5 text-[13px] font-bold transition-colors"
-              style={{
-                background: "var(--green-soft)",
-                borderColor: "var(--line-2)",
-                color: "var(--green-ink)",
-              }}
+              href="/"
+              className="group flex items-center gap-2.5 min-w-0"
             >
-              <span>{copy.nav.cta3d}</span>
-              <span
-                className="flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold"
-                style={{ background: "var(--cta)", color: "var(--cta-ink)" }}
+              <div
+                className="flex h-[40px] px-2 items-center justify-center rounded-full shrink-0 border overflow-hidden transition-transform duration-200 group-hover:scale-[1.03]"
+                style={{
+                  background: "#F7F4EA",
+                  borderColor: "#EADFD1",
+                }}
               >
-                3D
-              </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/logo_ct.webp"
+                  alt="CANTHO GREEN EXPO 2027 Logo"
+                  className="h-[32px] w-auto object-contain"
+                />
+              </div>
+              <div className="hidden sm:flex flex-col leading-tight min-w-0">
+                <span
+                  className="text-[13.5px] font-extrabold tracking-[0.6px] uppercase truncate"
+                  style={{ color: "var(--ink)" }}
+                >
+                  {SITE_CONFIG.brandName}
+                </span>
+                <span
+                  className="font-cond text-[11px] font-semibold uppercase tracking-wider truncate"
+                  style={{ color: "var(--muted)" }}
+                >
+                  Triển lãm Số 3D · AR · 360°
+                </span>
+              </div>
             </Link>
 
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label="Mở menu"
-              className="flex md:hidden h-10 w-10 items-center justify-center rounded-full cursor-pointer"
-              style={{ background: "var(--green-soft)", color: "var(--ink)" }}
+            {/* Center: iOS Sliding Glass Pill Navigation */}
+            <nav
+              ref={navRef}
+              className="relative hidden md:flex items-center rounded-full border p-1"
+              style={{
+                background: dark
+                  ? "rgba(255, 255, 255, 0.06)"
+                  : "rgba(16, 80, 0, 0.05)",
+                borderColor: dark
+                  ? "rgba(255, 255, 255, 0.1)"
+                  : "rgba(16, 80, 0, 0.08)",
+              }}
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
+              {/* Animated Sliding Indicator */}
+              {pillStyle.visible && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1 bottom-1 rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={{
+                    left: pillStyle.left,
+                    width: pillStyle.width,
+                    background: "var(--green)",
+                    boxShadow: dark
+                      ? "inset 0 1px 0 rgba(255,255,255,0.28), 0 4px 14px rgba(0,0,0,0.35)"
+                      : "inset 0 1px 0 rgba(255,255,255,0.25), 0 4px 12px rgba(16,80,0,0.28)",
+                  }}
+                />
+              )}
+
+              {navItems.map((item) => {
+                const active = activeNavId === item.id;
+                return (
+                  <Link
+                    key={item.id}
+                    ref={(el) => {
+                      itemRefs.current[item.id] = el;
+                    }}
+                    href={item.href}
+                    className="relative z-10 rounded-full px-3.5 py-1.5 text-[14px] font-semibold transition-colors duration-200"
+                    style={{
+                      color: active ? "var(--on-green)" : "var(--muted)",
+                    }}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Right: Tools (Locale, Theme, QR, Expo Badge, Mobile Menu) */}
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <LocaleSwitcher currentLocale={locale} />
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Đổi giao diện Sáng / Tối"
+                title="Đổi giao diện Sáng / Tối"
+                className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+                style={{ background: "var(--green-soft)", color: "var(--ink)" }}
+              >
+                {dark ? (
+                  <Sun className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+                ) : (
+                  <Moon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setQrOpen(true)}
+                aria-label="Mở mã QR trên điện thoại"
+                title="Quét QR mở trên điện thoại để xem AR"
+                className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+                style={{ background: "var(--green-soft)", color: "var(--ink)" }}
+              >
+                <QrCode className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+              </button>
+
+              <Link
+                href="/#san-pham-3d"
+                className="hidden lg:inline-flex h-10 items-center gap-2 rounded-full border pl-3 pr-1.5 text-[13px] font-bold transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]"
+                style={{
+                  background: "var(--green-soft)",
+                  borderColor: "var(--line-2)",
+                  color: "var(--green-ink)",
+                }}
+              >
+                <span>{copy.nav.cta3d}</span>
+                <span
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold"
+                  style={{ background: "var(--cta)", color: "var(--cta-ink)" }}
+                >
+                  3D
+                </span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                aria-label="Mở menu"
+                className="flex md:hidden h-9 w-9 items-center justify-center rounded-full transition-transform active:scale-95 cursor-pointer"
+                style={{ background: "var(--green-soft)", color: "var(--ink)" }}
+              >
+                {mobileMenuOpen ? (
+                  <X className="h-5 w-5" />
+                ) : (
+                  <Menu className="h-5 w-5" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Mobile Dropdown Nav */}
+        {/* Mobile Floating Glass Sheet */}
         {mobileMenuOpen && (
-          <div
-            className="md:hidden border-b px-4 py-3 flex flex-col gap-1.5"
-            style={{
-              background: "var(--glass-2)",
-              borderColor: "var(--line)",
-            }}
-          >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = isNavActive(item.id);
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold"
-                  style={
-                    active
-                      ? { background: "var(--green)", color: "var(--on-green)" }
-                      : { color: "var(--ink)" }
-                  }
-                >
-                  <Icon className="h-4 w-4" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
+          <div className="gv-fade-scale-in md:hidden mx-auto mt-2 max-w-[1220px] px-3 sm:px-0">
+            <div className="gv-ios-glass-floating rounded-3xl border p-3 flex flex-col gap-1.5">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeNavId === item.id;
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors"
+                    style={
+                      active
+                        ? { background: "var(--green)", color: "var(--on-green)" }
+                        : { color: "var(--ink)" }
+                    }
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         )}
       </header>
@@ -236,7 +312,7 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
           onClick={() => setQrOpen(false)}
         >
           <div
-            className="relative w-full max-w-[340px]"
+            className="gv-fade-scale-in relative w-full max-w-[340px]"
             onClick={(e) => e.stopPropagation()}
           >
             <button

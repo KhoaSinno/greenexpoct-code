@@ -118,13 +118,13 @@ export function HomepageNewsSection({
             <div className="flex flex-1 flex-col justify-between p-5 sm:p-6 space-y-3">
               <div className="space-y-2.5">
                 <h3
-                  className="text-xl sm:text-2xl font-bold leading-snug tracking-tight transition-colors group-hover:text-[var(--green)]"
+                  className="text-2xl sm:text-[26px] font-extrabold leading-[1.22] tracking-tight transition-colors group-hover:text-[var(--green)]"
                   style={{ color: "var(--ink)" }}
                 >
                   {hero.title}
                 </h3>
                 <p
-                  className="line-clamp-3 text-sm sm:text-[15px] leading-relaxed"
+                  className="line-clamp-3 text-[15px] sm:text-base leading-relaxed"
                   style={{ color: "var(--muted)" }}
                 >
                   {hero.excerpt}
@@ -132,10 +132,10 @@ export function HomepageNewsSection({
               </div>
 
               <div
-                className="flex flex-wrap items-center gap-3 pt-2 text-xs font-medium"
+                className="flex flex-wrap items-center gap-3 pt-2 text-[13px] font-medium"
                 style={{ color: "var(--muted)" }}
               >
-                <span className="font-semibold" style={{ color: "var(--ink)" }}>
+                <span className="font-bold" style={{ color: "var(--ink)" }}>
                   {hero.authorName}
                 </span>
                 <span>·</span>
@@ -151,19 +151,23 @@ export function HomepageNewsSection({
             </div>
           </Link>
 
-          {/* Right: 4 Compact Secondary Stories */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-3.5">
+          {/* Right: Unified Dense Newspaper Feed (Zero Gaps) */}
+          <div
+            className="lg:col-span-5 flex flex-col overflow-hidden rounded-[22px] border divide-y"
+            style={{
+              background: "var(--surface)",
+              borderColor: "var(--line)",
+              boxShadow: "var(--shadow)",
+            }}
+          >
             {side.map((item) => (
               <Link
                 key={item.id}
                 href={`/tin-tuc/${item.slug}`}
-                className="group flex gap-3.5 rounded-[18px] border p-3 transition-all duration-200 hover:-translate-y-0.5"
-                style={{
-                  background: "var(--surface)",
-                  borderColor: "var(--line)",
-                }}
+                className="group flex flex-1 items-center gap-4 px-4 py-3.5 transition-colors hover:bg-[var(--surface-2)]/60"
+                style={{ borderColor: "var(--line)" }}
               >
-                <div className="h-24 w-32 shrink-0 overflow-hidden rounded-[12px] bg-[#002A15]">
+                <div className="h-22 w-32 shrink-0 overflow-hidden rounded-[12px] bg-[#002A15]">
                   {item.coverUrl ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
@@ -180,29 +184,27 @@ export function HomepageNewsSection({
                     />
                   )}
                 </div>
-                <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="inline-block h-2 w-2 rounded-full shrink-0"
-                        style={{ background: item.categoryColor }}
-                      />
-                      <span
-                        className="truncate text-[11px] font-bold uppercase tracking-wide"
-                        style={{ color: "var(--green)" }}
-                      >
-                        {item.categoryName}
-                      </span>
-                    </div>
-                    <h3
-                      className="line-clamp-2 text-sm font-bold leading-snug transition-colors group-hover:text-[var(--green)]"
-                      style={{ color: "var(--ink)" }}
+                <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="inline-block h-2 w-2 rounded-full shrink-0"
+                      style={{ background: item.categoryColor }}
+                    />
+                    <span
+                      className="truncate text-xs font-bold uppercase tracking-wide"
+                      style={{ color: "var(--green)" }}
                     >
-                      {item.title}
-                    </h3>
+                      {item.categoryName}
+                    </span>
                   </div>
+                  <h3
+                    className="line-clamp-2 text-[15.5px] font-bold leading-snug transition-colors group-hover:text-[var(--green)]"
+                    style={{ color: "var(--ink)" }}
+                  >
+                    {item.title}
+                  </h3>
                   <div
-                    className="flex items-center gap-2 text-[11px]"
+                    className="flex items-center gap-2 text-xs"
                     style={{ color: "var(--muted)" }}
                   >
                     <span>{formatDate(item.publishedAt, locale)}</span>
