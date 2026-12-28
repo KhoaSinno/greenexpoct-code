@@ -19,7 +19,41 @@ import {
   type TourStoryBlock,
 } from "@/data/site";
 
-const CATALOG_TTL_SECONDS = 300; // 5 minutes (invalidated immediately on admin publish)
+const CATALOG_TTL_SECONDS = 1800; // 30 minutes (invalidated immediately on admin publish)
+
+/**
+ * Strip heavy detail-only fields (rich HTML story, traceability steps, full TTS script)
+ * before passing products into Homepage Client Components to shrink RSC HTML payload.
+ */
+export function toHomepageProductCards(items: ProductItem[]): ProductItem[] {
+  return items.map((p) => ({
+    ...p,
+    story: "",
+    ttsScript: "",
+    producer: "",
+    moq: "",
+    certification: "",
+    traceabilityCode: "",
+    traceabilitySteps: [],
+  }));
+}
+
+/**
+ * Strip heavy detail-only fields (rich HTML intro, story blocks, hotspot steps)
+ * before passing 360° scenes into Homepage Client Components.
+ */
+export function toHomepageTourCards(scenes: TourScene[]): TourScene[] {
+  return scenes.map((s) => ({
+    ...s,
+    intro: "",
+    storyLead: "",
+    storyBlocks: [],
+    steps: [],
+    metrics: [],
+    ttsScript: "",
+    relatedProductSlugs: [],
+  }));
+}
 
 function pickTranslation<T extends { locale: string }>(
   list: T[],

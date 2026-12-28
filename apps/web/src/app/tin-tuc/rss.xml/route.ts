@@ -62,7 +62,7 @@ export async function GET() {
   return new NextResponse(rss, {
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
-      "Cache-Control": "public, max-age=1800, s-maxage=1800",
+      "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600",
     },
   });
 }

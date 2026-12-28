@@ -14,7 +14,7 @@ import {
   type TocItem,
 } from "@/lib/sanitize-html";
 
-const NEWS_TTL_SECONDS = 300; // 5 minutes (invalidated immediately on admin publish)
+const NEWS_TTL_SECONDS = 1800; // 30 minutes (invalidated immediately on admin publish)
 
 export interface PublicNewsCategory {
   id: string;

@@ -61,7 +61,7 @@ export async function GET() {
   return new NextResponse(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=900, s-maxage=900",
+      "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600",
     },
   });
 }

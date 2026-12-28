@@ -20,3 +20,6 @@ apps/*/public/uploads/*
 *.log
 .DS_Store
 Thumbs.db
+
+# k6 Load Test raw results
+tests/load/results/

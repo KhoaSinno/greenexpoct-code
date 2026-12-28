@@ -2,7 +2,53 @@ import Redis from "ioredis";
 
 const globalForRedis = globalThis as unknown as {
   redisClient?: Redis;
+  l1Cache?: Map<string, { value: unknown; expiresAt: number }>;
 };
+
+const MAX_L1_ENTRIES = 64;
+const DEFAULT_L1_TTL_MS = 15_000; // 15s per-replica micro-cache
+
+function getL1Cache(): Map<string, { value: unknown; expiresAt: number }> {
+  if (!globalForRedis.l1Cache) {
+    globalForRedis.l1Cache = new Map();
+  }
+  return globalForRedis.l1Cache;
+}
+
+export function clearLocalL1Cache(prefix?: string): void {
+  const store = getL1Cache();
+  if (!prefix) {
+    store.clear();
+    return;
+  }
+  for (const key of store.keys()) {
+    if (key.startsWith(prefix)) {
+      store.delete(key);
+    }
+  }
+}
+
+function readL1<T>(key: string): T | undefined {
+  const store = getL1Cache();
+  const hit = store.get(key);
+  if (!hit) return undefined;
+  if (Date.now() > hit.expiresAt) {
+    store.delete(key);
+    return undefined;
+  }
+  return hit.value as T;
+}
+
+function writeL1<T>(key: string, value: T, ttlMs: number = DEFAULT_L1_TTL_MS): void {
+  const store = getL1Cache();
+  if (store.size >= MAX_L1_ENTRIES && !store.has(key)) {
+    const oldestKey = store.keys().next().value;
+    if (oldestKey !== undefined) {
+      store.delete(oldestKey);
+    }
+  }
+  store.set(key, { value, expiresAt: Date.now() + ttlMs });
+}
 
 export function isRedisConfigured(): boolean {
   return Boolean(process.env.REDIS_URL?.trim());
@@ -27,38 +73,54 @@ export function getRedis(): Redis | null {
 }
 
 /**
- * High-traffic anti-stampede (singleflight) cache for QR scan spikes.
+ * Two-tier high-traffic anti-stampede (L1 in-memory 15s + L2 Redis singleflight) cache.
  * Always enforces a strict TTL (safe with Redis `maxmemory-policy noeviction`).
  */
 export async function getCachedWithLock<T>(params: {
   key: string;
   ttlSeconds: number;
+  l1TtlSeconds?: number;
   fetcher: () => Promise<T>;
 }): Promise<T> {
+  const l1TtlMs = (params.l1TtlSeconds ?? 15) * 1000;
+  const l1Hit = readL1<T>(params.key);
+  if (l1Hit !== undefined) {
+    return l1Hit;
+  }
+
   const redis = getRedis();
   if (!redis) {
-    return params.fetcher();
+    const fresh = await params.fetcher();
+    writeL1(params.key, fresh, l1TtlMs);
+    return fresh;
   }
 
   try {
     const cached = await redis.get(params.key);
     if (cached) {
-      return JSON.parse(cached) as T;
+      const parsed = JSON.parse(cached) as T;
+      writeL1(params.key, parsed, l1TtlMs);
+      return parsed;
     }
 
     const lockKey = `lock:${params.key}`;
     const acquired = await redis.set(lockKey, "1", "EX", 10, "NX");
 
     if (!acquired) {
-      // Another replica is populating the cache; wait briefly and retry once
-      await new Promise((r) => setTimeout(r, 120));
-      const retried = await redis.get(params.key);
-      if (retried) {
-        return JSON.parse(retried) as T;
+      // Another replica is populating the cache; wait briefly and retry up to 3 times
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await new Promise((r) => setTimeout(r, 80));
+        const retried = await redis.get(params.key);
+        if (retried) {
+          const parsed = JSON.parse(retried) as T;
+          writeL1(params.key, parsed, l1TtlMs);
+          return parsed;
+        }
       }
     }
 
     const fresh = await params.fetcher();
+    writeL1(params.key, fresh, l1TtlMs);
     await redis
       .set(params.key, JSON.stringify(fresh), "EX", params.ttlSeconds)
       .catch(() => {});
@@ -72,6 +134,7 @@ export async function getCachedWithLock<T>(params: {
 }
 
 export async function invalidateCatalogCache(): Promise<void> {
+  clearLocalL1Cache("ctge:");
   const redis = getRedis();
   if (!redis) return;
 

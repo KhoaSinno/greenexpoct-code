@@ -3,7 +3,25 @@ import { isDatabaseConfigured, prismaReadOnly } from "@greenexpo/db";
 import { getRedis, isRedisConfigured } from "@greenexpo/db/redis";
 import { getActiveStorageDriver } from "@greenexpo/storage";
 
+let cachedHealth: {
+  payload: {
+    ok: boolean;
+    service: string;
+    db: string;
+    redis: string;
+    storage: string;
+  };
+  expiresAt: number;
+} | null = null;
+
 export async function GET() {
+  const now = Date.now();
+  if (cachedHealth && now < cachedHealth.expiresAt) {
+    return NextResponse.json(cachedHealth.payload, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
   let dbStatus = "unconfigured";
   if (isDatabaseConfigured()) {
     try {
@@ -24,11 +42,16 @@ export async function GET() {
     }
   }
 
-  return NextResponse.json({
-    ok: true,
+  const payload = {
+    ok: dbStatus !== "error" && redisStatus !== "error",
     service: "web",
     db: dbStatus,
     redis: redisStatus,
     storage: getActiveStorageDriver(),
+  };
+
+  cachedHealth = { payload, expiresAt: now + 3000 };
+  return NextResponse.json(payload, {
+    headers: { "Cache-Control": "no-store" },
   });
 }
