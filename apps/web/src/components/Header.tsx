@@ -128,13 +128,13 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
               scrolled ? "" : "gv-wrap"
             }`}
           >
-            {/* Left: Brand Circular Logo */}
+            {/* Left: Brand Circular Logo + Always-Visible Title */}
             <Link
               href="/"
-              className="group flex items-center gap-2.5 min-w-0"
+              className="group flex items-center gap-2 sm:gap-2.5 min-w-0"
             >
               <div
-                className="flex h-[42px] w-[42px] items-center justify-center rounded-full shrink-0 border p-0.5 overflow-hidden shadow-xs transition-transform duration-200 group-hover:scale-105"
+                className="flex h-9 w-9 sm:h-[42px] sm:w-[42px] items-center justify-center rounded-full shrink-0 border p-0.5 overflow-hidden shadow-xs transition-transform duration-200 group-hover:scale-105"
                 style={{
                   background: "#F7F4EA",
                   borderColor: "rgba(255, 255, 255, 0.75)",
@@ -147,15 +147,15 @@ export function Header({ locale = "vi" }: { locale?: Locale }) {
                   className="h-full w-full rounded-full object-contain"
                 />
               </div>
-              <div className="hidden sm:flex flex-col leading-tight min-w-0">
+              <div className="flex flex-col leading-tight min-w-0">
                 <span
-                  className="text-[13.5px] font-extrabold tracking-[0.6px] uppercase truncate"
+                  className="text-[11.5px] sm:text-[13.5px] font-extrabold tracking-[0.4px] sm:tracking-[0.6px] uppercase truncate"
                   style={{ color: "var(--ink)" }}
                 >
                   {SITE_CONFIG.brandName}
                 </span>
                 <span
-                  className="font-cond text-[11px] font-semibold uppercase tracking-wider truncate"
+                  className="hidden sm:block font-cond text-[11px] font-semibold uppercase tracking-wider truncate"
                   style={{ color: "var(--muted)" }}
                 >
                   Triển lãm Số 3D · AR · 360°

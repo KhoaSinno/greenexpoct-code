@@ -37,10 +37,20 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-[100dvh] items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#eadfd1] bg-white p-7 shadow-lg">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F7F4EA] p-1 border border-[#eadfd1] overflow-hidden">
+    <main className="admin-sidebar-gradient relative flex min-h-[100dvh] items-center justify-center overflow-hidden p-4">
+      {/* Subtle Ambient Glows */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#c6ea8f]/15 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#ffcf82]/15 blur-3xl"
+      />
+
+      <div className="admin-glass-card admin-page-enter relative z-10 w-full max-w-md rounded-3xl p-7 sm:p-8">
+        <div className="mb-6 flex items-center gap-3.5">
+          <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-[#F7F4EA] p-1 border border-[#eadfd1] shadow-md overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo_ct.webp"
@@ -49,10 +59,10 @@ export default function AdminLoginPage() {
             />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#105000]">
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#105000]">
               CANTHO GREEN EXPO 2027
             </p>
-            <h1 className="text-lg font-bold text-[#1e2a1f]">
+            <h1 className="text-xl font-extrabold text-[#1e2a1f]">
               Admin CMS Studio
             </h1>
           </div>
@@ -60,7 +70,7 @@ export default function AdminLoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
+            <label className="mb-1.5 block text-xs font-bold text-[#5e6b60]">
               Email quản trị
             </label>
             <input
@@ -69,12 +79,12 @@ export default function AdminLoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@canthogreenexpo.com"
-              className="w-full rounded-xl border border-[#dccdba] px-3.5 py-2.5 text-sm outline-none focus:border-[#105000]"
+              className="w-full rounded-xl border border-[#dccdba] bg-white/90 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#105000] focus:ring-2 focus:ring-[#105000]/15"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
+            <label className="mb-1.5 block text-xs font-bold text-[#5e6b60]">
               Mật khẩu
             </label>
             <input
@@ -82,16 +92,16 @@ export default function AdminLoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-[#dccdba] px-3.5 py-2.5 text-sm outline-none focus:border-[#105000]"
+              className="w-full rounded-xl border border-[#dccdba] bg-white/90 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#105000] focus:ring-2 focus:ring-[#105000]/15"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#105000] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#0a3a14] disabled:opacity-60 cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#002a15] to-[#105000] px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
           >
-            <Lock className="h-4 w-4" />
+            <Lock className="h-4 w-4 text-[#ffcf82]" />
             <span>{loading ? "Đang xác thực..." : "Đăng nhập quản trị"}</span>
           </button>
         </form>
