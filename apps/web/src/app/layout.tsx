@@ -40,6 +40,9 @@ export const metadata: Metadata = {
       "application/rss+xml": `${SITE_URL}/tin-tuc/rss.xml`,
     },
   },
+  verification: {
+    google: "2XDRWZ54rN7qCxsXRJf0DFu1rSQUKJPMLNfjWrriXt8",
+  },
 };
 
 const themeInitScript = `
