@@ -249,7 +249,12 @@ function R2VideoView({
       }`}
       data-media-type="video"
     >
-      <div className="relative">
+      <div
+        className="relative"
+        contentEditable={false}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+      >
         <video
           src={src}
           poster={poster || undefined}
@@ -288,7 +293,7 @@ export const R2Video = Node.create({
   name: "r2Video",
   group: "block",
   atom: true,
-  draggable: true,
+  draggable: false,
 
   addAttributes() {
     return {

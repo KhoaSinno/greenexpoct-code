@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Play, ZoomIn, X, Loader2 } from "lucide-react";
 import { parseRichBlocks } from "@/lib/sanitize-html";
 
@@ -24,7 +24,16 @@ function InlineImageBlock({
   height?: number;
   onZoom: () => void;
 }) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(false);
+
+  // Handle SSR-hydrated / already-cached images where onLoad fired before React attached listeners
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [src]);
 
   return (
     <figure className="my-4 space-y-2">
@@ -46,6 +55,7 @@ function InlineImageBlock({
         )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          ref={imgRef}
           src={src}
           alt={alt}
           width={width}
@@ -53,6 +63,7 @@ function InlineImageBlock({
           loading="lazy"
           decoding="async"
           onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(true)}
           className={`w-full h-auto max-h-[520px] object-cover transition-all duration-300 ease-out group-hover:scale-[1.015] ${
             loaded ? "opacity-100" : "opacity-0"
           }`}
