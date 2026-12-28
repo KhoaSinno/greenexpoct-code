@@ -166,7 +166,7 @@ export function ToursTableClient({
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer disabled:opacity-60 ${
                     row.status === "PUBLISHED"
                       ? "bg-[#eaf2e1] text-[#105000] hover:bg-[#d8e8c8]"
-                      : "bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
                   {row.status === "PUBLISHED" ? (

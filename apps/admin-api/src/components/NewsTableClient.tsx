@@ -310,7 +310,7 @@ export function NewsTableClient({
                         className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer disabled:opacity-50 ${
                           row.status === "PUBLISHED"
                             ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                            : "bg-amber-50 text-amber-800 hover:bg-amber-100"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                         }`}
                       >
                         {row.status === "PUBLISHED" ? "Xuất bản" : "Nháp"}

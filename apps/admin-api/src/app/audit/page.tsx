@@ -18,12 +18,8 @@ export default async function AdminAuditPage() {
   return (
     <AdminShell user={{ email: session.email, role: session.role }}>
       <div className="mb-5">
-        <h1 className="text-xl font-bold text-[#1e2a1f]">
-          Nhật ký Bảo mật &amp; Thao tác (Audit Log)
-        </h1>
-        <p className="text-xs text-[#5e6b60]">
-          100 sự kiện gần nhất — chỉ hiển thị cho SUPER_ADMIN
-        </p>
+        <h1 className="text-xl font-bold text-[#1e2a1f]">Audit Log</h1>
+        <p className="text-xs text-[#5e6b60]">100 sự kiện gần nhất</p>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-[#eadfd1] bg-white">
@@ -59,9 +55,12 @@ export default async function AdminAuditPage() {
                 </td>
                 <td className="px-4 py-3 font-mono text-[11px] text-[#5e6b60]">
                   <p>
-                    {l.entityType} {l.entityId ? `#${l.entityId.slice(0, 8)}` : ""}
+                    {l.entityType}{" "}
+                    {l.entityId ? `#${l.entityId.slice(0, 8)}` : ""}
                   </p>
-                  <p className="text-[10px] opacity-75">IP: {l.ipAddress || "-"}</p>
+                  <p className="text-[10px] opacity-75">
+                    IP: {l.ipAddress || "-"}
+                  </p>
                 </td>
               </tr>
             ))}

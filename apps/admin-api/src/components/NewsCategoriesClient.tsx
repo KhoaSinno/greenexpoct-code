@@ -32,6 +32,14 @@ export function NewsCategoriesClient({
   const [accentColor, setAccentColor] = useState("#105000");
   const [saving, setSaving] = useState(false);
 
+  const newSlug = slugifyVietnamese(viName);
+  const nameError =
+    viName.length > 0 && viName.trim().length < 2
+      ? "Tên chuyên mục cần tối thiểu 2 ký tự."
+      : newSlug && rows.some((r) => r.slug === newSlug)
+        ? "Chuyên mục này đã tồn tại."
+        : "";
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!viName.trim()) return;
@@ -132,16 +140,27 @@ export function NewsCategoriesClient({
     <div className="space-y-5">
       <form
         onSubmit={handleCreate}
-        className="grid grid-cols-1 gap-3 rounded-2xl border border-[#eadfd1] bg-white p-4 sm:grid-cols-4"
+        noValidate
+        className="grid grid-cols-1 gap-3 rounded-2xl border border-[#eadfd1] bg-white p-4 sm:grid-cols-4 items-start"
       >
-        <input
-          type="text"
-          required
-          placeholder="Tên chuyên mục (Tiếng Việt)"
-          value={viName}
-          onChange={(e) => setViName(e.target.value)}
-          className="rounded-xl border border-[#dccdba] px-3 py-2 text-xs outline-none focus:border-[#105000]"
-        />
+        <div>
+          <input
+            type="text"
+            placeholder="Tên chuyên mục (Tiếng Việt)"
+            value={viName}
+            onChange={(e) => setViName(e.target.value)}
+            className={`w-full rounded-xl border px-3 py-2 text-xs outline-none ${
+              nameError
+                ? "border-red-400 focus:border-red-500"
+                : "border-[#dccdba] focus:border-[#105000]"
+            }`}
+          />
+          {nameError && (
+            <p className="mt-1 text-[11px] font-semibold text-red-600">
+              {nameError}
+            </p>
+          )}
+        </div>
         <input
           type="text"
           placeholder="Category Name (English)"
@@ -160,8 +179,8 @@ export function NewsCategoriesClient({
         </div>
         <button
           type="submit"
-          disabled={saving}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#105000] px-4 py-2 text-xs font-bold text-white hover:bg-[#0a3a14] disabled:opacity-50 cursor-pointer"
+          disabled={saving || !viName.trim() || Boolean(nameError)}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#105000] px-4 py-2 text-xs font-bold text-white hover:bg-[#0a3a14] disabled:opacity-45 cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           <span>Thêm chuyên mục</span>

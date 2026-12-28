@@ -108,6 +108,7 @@ export function NewsEditorForm({
   const [seoOpen, setSeoOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [translating, setTranslating] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const current = activeLocale === "vi" ? vi : en;
   const setCurrent = activeLocale === "vi" ? setVi : setEn;
@@ -118,6 +119,24 @@ export function NewsEditorForm({
   const enReady = Boolean(
     en.title.trim() && en.excerpt.trim() && en.content.trim()
   );
+
+  const stripHtml = (s: string) => s.replace(/<[^>]+>/g, "").trim();
+  const fieldErrors = {
+    title:
+      vi.title.trim().length < 3
+        ? "Tiêu đề bài viết (VI) cần tối thiểu 3 ký tự."
+        : "",
+    excerpt:
+      vi.excerpt.trim().length < 5
+        ? "Sapo tóm tắt (VI) cần tối thiểu 5 ký tự."
+        : "",
+    content:
+      stripHtml(vi.content).length < 10
+        ? "Nội dung bài viết (VI) cần tối thiểu 10 ký tự."
+        : "",
+    categoryId: !categoryId ? "Vui lòng chọn chuyên mục." : "",
+  };
+  const hasValidationError = Object.values(fieldErrors).some(Boolean);
 
   async function handleAutoTranslate() {
     if (!vi.title.trim()) {
@@ -169,8 +188,10 @@ export function NewsEditorForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!categoryId) {
-      toast.error("Vui lòng chọn chuyên mục.");
+    setSubmitted(true);
+    if (hasValidationError) {
+      const firstErr = Object.values(fieldErrors).find(Boolean);
+      toast.error(firstErr || "Vui lòng điền đầy đủ các trường bắt buộc.");
       return;
     }
     setSaving(true);
@@ -245,7 +266,7 @@ export function NewsEditorForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#eadfd1] bg-white px-5 py-4 shadow-xs">
         <h1 className="text-lg font-bold text-[#1e2a1f] truncate max-w-2xl">
           {isEdit ? vi.title || slug : "Viết bài tin tức mới"}
@@ -291,7 +312,6 @@ export function NewsEditorForm({
               </label>
               <input
                 type="text"
-                required={activeLocale === "vi"}
                 value={current.title}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -300,8 +320,15 @@ export function NewsEditorForm({
                     setSlug(slugifyVietnamese(val));
                   }
                 }}
-                className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm font-semibold outline-none focus:border-[#105000]"
+                className={`w-full rounded-xl border px-3 py-2 text-sm font-semibold outline-none ${
+                  activeLocale === "vi" && (submitted || vi.title.length > 0) && fieldErrors.title
+                    ? "border-red-400 focus:border-red-500"
+                    : "border-[#dccdba] focus:border-[#105000]"
+                }`}
               />
+              {activeLocale === "vi" && (submitted || vi.title.length > 0) && fieldErrors.title && (
+                <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors.title}</p>
+              )}
             </div>
 
             <div>
@@ -310,13 +337,19 @@ export function NewsEditorForm({
               </label>
               <textarea
                 rows={3}
-                required={activeLocale === "vi"}
                 value={current.excerpt}
                 onChange={(e) =>
                   setCurrent((p) => ({ ...p, excerpt: e.target.value }))
                 }
-                className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm outline-none focus:border-[#105000]"
+                className={`w-full rounded-xl border px-3 py-2 text-sm outline-none ${
+                  activeLocale === "vi" && (submitted || vi.excerpt.length > 0) && fieldErrors.excerpt
+                    ? "border-red-400 focus:border-red-500"
+                    : "border-[#dccdba] focus:border-[#105000]"
+                }`}
               />
+              {activeLocale === "vi" && (submitted || vi.excerpt.length > 0) && fieldErrors.excerpt && (
+                <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors.excerpt}</p>
+              )}
             </div>
 
             <div>
@@ -481,7 +514,11 @@ export function NewsEditorForm({
                   onChange={(e) =>
                     setStatus(e.target.value as "DRAFT" | "PUBLISHED")
                   }
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-xs font-bold"
+                  className={`w-full rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                    status === "PUBLISHED"
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                      : "border-slate-300 bg-slate-100 text-slate-600"
+                  }`}
                 >
                   <option value="DRAFT">Nháp</option>
                   <option value="PUBLISHED">Xuất bản</option>

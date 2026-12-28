@@ -45,7 +45,7 @@ export function MediaManagerClient() {
   async function handleCleanup() {
     if (
       !confirm(
-        `Xóa vĩnh viễn ${summary.orphanCount} tài nguyên ORPHAN (${formatMB(summary.orphanBytes)}) khỏi Cloudflare R2?`
+        `Xóa vĩnh viễn ${summary.orphanCount} tài nguyên ORPHAN (${formatMB(summary.orphanBytes)}) khỏi Cloudflare R2?`,
       )
     ) {
       return;
@@ -56,7 +56,7 @@ export function MediaManagerClient() {
       const data = await res.json();
       if (data.ok) {
         toast.success(
-          `Đã dọn sạch ${data.deletedObjects} file rác, giải phóng ${formatMB(data.freedBytes)}.`
+          `Đã dọn sạch ${data.deletedObjects} file rác, giải phóng ${formatMB(data.freedBytes)}.`,
         );
         load();
       } else {
@@ -74,10 +74,13 @@ export function MediaManagerClient() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-[#1e2a1f]">
-            Kho Media Cloudflare R2 (SUPER_ADMIN)
+            Kho Media Cloudflare R2
           </h1>
           <p className="text-xs text-[#5e6b60]">
-            Đang sử dụng: <strong>{summary.activeCount}</strong> file ({formatMB(summary.activeBytes)}) · Rác (ORPHAN): <strong>{summary.orphanCount}</strong> ({formatMB(summary.orphanBytes)})
+            Đang sử dụng: <strong>{summary.activeCount}</strong> file (
+            {formatMB(summary.activeBytes)}) · Rác (ORPHAN):{" "}
+            <strong>{summary.orphanCount}</strong> (
+            {formatMB(summary.orphanBytes)})
           </p>
         </div>
         <button
@@ -87,7 +90,7 @@ export function MediaManagerClient() {
           className="inline-flex items-center gap-1.5 rounded-xl bg-red-700 px-4 py-2 text-xs font-bold text-white hover:bg-red-800 disabled:opacity-50 cursor-pointer"
         >
           <Trash2 className="h-4 w-4" />
-          <span>{cleaning ? "Đang dọn R2..." : "Dọn toàn bộ file rác (ORPHAN)"}</span>
+          <span>{cleaning ? "Đang dọn R2..." : "Tối ưu kho"}</span>
         </button>
       </div>
 

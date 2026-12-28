@@ -433,14 +433,13 @@ export function AdminShell({ user, children }: AdminShellProps) {
               </button>
             </div>
 
-            <form onSubmit={handleChangePassword} className="space-y-3.5">
+            <form onSubmit={handleChangePassword} noValidate className="space-y-3.5">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Mật khẩu hiện tại
+                  Mật khẩu hiện tại *
                 </label>
                 <input
                   type="password"
-                  required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   className="w-full rounded-xl border border-[#dccdba] bg-white/90 px-3 py-2 text-sm outline-none focus:border-[#105000]"
@@ -448,16 +447,23 @@ export function AdminShell({ user, children }: AdminShellProps) {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5e6b60]">
-                  Mật khẩu mới (tối thiểu 10 ký tự)
+                  Mật khẩu mới (tối thiểu 10 ký tự) *
                 </label>
                 <input
                   type="password"
-                  required
-                  minLength={10}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full rounded-xl border border-[#dccdba] bg-white/90 px-3 py-2 text-sm outline-none focus:border-[#105000]"
+                  className={`w-full rounded-xl border bg-white/90 px-3 py-2 text-sm outline-none ${
+                    newPassword.length > 0 && newPassword.length < 10
+                      ? "border-red-400 focus:border-red-500"
+                      : "border-[#dccdba] focus:border-[#105000]"
+                  }`}
                 />
+                {newPassword.length > 0 && newPassword.length < 10 && (
+                  <p className="mt-1 text-[11px] font-semibold text-red-600">
+                    Cần tối thiểu 10 ký tự ({newPassword.length}/10).
+                  </p>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -470,8 +476,10 @@ export function AdminShell({ user, children }: AdminShellProps) {
                 </button>
                 <button
                   type="submit"
-                  disabled={savingPwd}
-                  className="rounded-xl bg-gradient-to-r from-[#002a15] to-[#105000] px-4 py-2 text-xs font-bold text-white shadow-sm disabled:opacity-60 cursor-pointer"
+                  disabled={
+                    savingPwd || !currentPassword || newPassword.length < 10
+                  }
+                  className="rounded-xl bg-gradient-to-r from-[#002a15] to-[#105000] px-4 py-2 text-xs font-bold text-white shadow-sm disabled:opacity-45 cursor-pointer"
                 >
                   {savingPwd ? "Đang lưu..." : "Cập nhật mật khẩu"}
                 </button>

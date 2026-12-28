@@ -121,12 +121,33 @@ export function ProductEditorForm({
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [ttsJobId, setTtsJobId] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const current = activeLocale === "vi" ? vi : en;
   const setCurrent = activeLocale === "vi" ? setVi : setEn;
 
   const viReady = Boolean(vi.name.trim() && vi.summary.trim() && vi.story.trim());
   const enReady = Boolean(en.name.trim() && en.summary.trim() && en.story.trim());
+
+  const stripHtml = (s: string) => s.replace(/<[^>]+>/g, "").trim();
+  const effectiveSlug = slug.trim() || slugifyVietnamese(vi.name);
+  const fieldErrors = {
+    name:
+      vi.name.trim().length < 2
+        ? "Tên sản phẩm (VI) cần tối thiểu 2 ký tự."
+        : "",
+    summary: !vi.summary.trim() ? "Vui lòng nhập mô tả ngắn (VI)." : "",
+    story: !stripHtml(vi.story) ? "Vui lòng nhập câu chuyện sản phẩm (VI)." : "",
+    slug:
+      effectiveSlug && !/^[a-z0-9-]+$/.test(effectiveSlug)
+        ? "Slug chỉ gồm chữ thường không dấu, số và dấu gạch ngang."
+        : "",
+    posterKey: !posterKey.trim() ? "Vui lòng tải lên Ảnh đại diện." : "",
+    glbMasterKey: !glbMasterKey.trim()
+      ? "Vui lòng tải lên Mô hình 3D (.glb)."
+      : "",
+  };
+  const hasValidationError = Object.values(fieldErrors).some(Boolean);
 
   async function handleAutoTranslate() {
     setTranslating(true);
@@ -241,6 +262,12 @@ export function ProductEditorForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setSubmitted(true);
+    if (hasValidationError) {
+      const firstErr = Object.values(fieldErrors).find(Boolean);
+      toast.error(firstErr || "Vui lòng điền đầy đủ các trường bắt buộc.");
+      return;
+    }
     setSaving(true);
 
     const finalSlug = slug.trim() || slugifyVietnamese(vi.name) || `sp-${Date.now()}`;
@@ -310,7 +337,7 @@ export function ProductEditorForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#eadfd1] bg-white px-5 py-4 shadow-xs">
         <h1 className="text-lg font-bold text-[#1e2a1f]">
           {isEdit ? vi.name || slug : "Thêm sản phẩm 3D mới"}
@@ -367,7 +394,6 @@ export function ProductEditorForm({
                 </label>
                 <input
                   type="text"
-                  required={activeLocale === "vi"}
                   value={current.name}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -376,8 +402,15 @@ export function ProductEditorForm({
                       setSlug(slugifyVietnamese(val));
                     }
                   }}
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm outline-none focus:border-[#105000]"
+                  className={`w-full rounded-xl border px-3 py-2 text-sm outline-none ${
+                    activeLocale === "vi" && (submitted || vi.name.length > 0) && fieldErrors.name
+                      ? "border-red-400 focus:border-red-500"
+                      : "border-[#dccdba] focus:border-[#105000]"
+                  }`}
                 />
+                {activeLocale === "vi" && (submitted || vi.name.length > 0) && fieldErrors.name && (
+                  <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors.name}</p>
+                )}
               </div>
 
               <div>
@@ -442,13 +475,19 @@ export function ProductEditorForm({
                 </label>
                 <textarea
                   rows={2}
-                  required={activeLocale === "vi"}
                   value={current.summary}
                   onChange={(e) =>
                     setCurrent((p) => ({ ...p, summary: e.target.value }))
                   }
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-sm outline-none focus:border-[#105000]"
+                  className={`w-full rounded-xl border px-3 py-2 text-sm outline-none ${
+                    activeLocale === "vi" && submitted && fieldErrors.summary
+                      ? "border-red-400 focus:border-red-500"
+                      : "border-[#dccdba] focus:border-[#105000]"
+                  }`}
                 />
+                {activeLocale === "vi" && submitted && fieldErrors.summary && (
+                  <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors.summary}</p>
+                )}
               </div>
 
               <div className="sm:col-span-2">
@@ -631,10 +670,14 @@ export function ProductEditorForm({
                   onChange={(e) =>
                     setStatus(e.target.value as "DRAFT" | "PUBLISHED")
                   }
-                  className="w-full rounded-xl border border-[#dccdba] px-3 py-2 text-xs font-bold"
+                  className={`w-full rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                    status === "PUBLISHED"
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                      : "border-slate-300 bg-slate-100 text-slate-600"
+                  }`}
                 >
-                  <option value="DRAFT">Bản nháp</option>
-                  <option value="PUBLISHED">Công khai</option>
+                  <option value="DRAFT">Nháp</option>
+                  <option value="PUBLISHED">Xuất bản</option>
                 </select>
               </div>
 
